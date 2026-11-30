@@ -52,6 +52,84 @@ class TestOGCAPIService(SysTest):
                 self._test_links(app, elt)
 
 
+# Tests for the default of the transparent parameter with a transparent source
+class TestOGCAPITransparentSource(SysTest):
+    @pytest.fixture(scope="class")
+    def config_file(self):
+        return "ogcapi_transparent_source.yaml"
+
+    def _get_image(self, app, path, query_params, wms_query, mimetype="image/png"):
+        # fully transparent red source image
+        with tmp_image((256, 256), format="png", color=(255, 0, 0, 0), mode="RGBA") as img:
+            img_bytes = img.read()
+        expected_req = (
+            {"path": "/service?layers=test&transparent=True&" + wms_query + "&format="
+                     + mimetype.replace("/", "%2F") + "&request=GetMap&version=1.1.1&service=WMS&styles="},
+            {"body": img_bytes, "headers": {"content-type": "image/png"}},
+        )
+        with mock_httpd(("localhost", 42423), [expected_req], bbox_aware_query_comparator=True):
+            resp = app.get(path, query_params)
+        assert resp.content_type == mimetype
+        return Image.open(BytesIO(resp.body))
+
+    @pytest.mark.parametrize(
+        "query_params,transparent",
+        [
+            # OGC API - Maps, /req/background/transparent-definition C:
+            # no transparent and no bgcolor parameter -> transparent=true
+            ({}, True),
+            ({"transparent": "true"}, True),
+            ({"transparent": "false"}, False),
+        ],
+    )
+    def test_map(self, app, query_params, transparent):
+        img = self._get_image(
+            app,
+            "/ogcapi/collections/test/map",
+            dict(query_params, f="png", bbox="-180,-90,180,90", width=256, height=128, crs="EPSG:4326"),
+            "bbox=-180,-90,180,90&width=256&height=128&srs=EPSG%3A4326",
+        )
+        if transparent:
+            assert img.mode == "RGBA"
+            assert img.getextrema()[3] == (0, 0)
+        else:
+            assert img.mode == "RGB"
+
+    @pytest.mark.parametrize("query_params", [{}, {"transparent": "true"}])
+    def test_map_jpeg(self, app, query_params):
+        img = self._get_image(
+            app,
+            "/ogcapi/collections/test/map",
+            dict(query_params, f="jpeg", bbox="-180,-90,180,90", width=256, height=128, crs="EPSG:4326"),
+            "bbox=-180,-90,180,90&width=256&height=128&srs=EPSG%3A4326",
+            mimetype="image/jpeg",
+        )
+        # JPEG can't be transparent: white background instead of the hidden red
+        assert img.mode == "RGB"
+        assert all(v >= 250 for v in img.getpixel((10, 10)))
+
+    @pytest.mark.parametrize(
+        "query_params,transparent",
+        [
+            ({}, True),
+            ({"transparent": "false"}, False),
+        ],
+    )
+    def test_tile(self, app, query_params, transparent):
+        img = self._get_image(
+            app,
+            "/ogcapi/collections/test/map/tiles/WebMercatorQuad/0/0/0.png",
+            query_params,
+            "bbox=-20037508.342789244,-20037508.342789244,20037508.342789244,20037508.342789244"
+            "&width=256&height=256&srs=EPSG%3A3857",
+        )
+        if transparent:
+            assert img.mode == "RGBA"
+            assert img.getextrema()[3] == (0, 0)
+        else:
+            assert img.mode == "RGB"
+
+
 # Tests where only OGC API Maps is enabled
 class TestOGCAPIMapsService(TestOGCAPIService):
     @pytest.fixture(scope="class")

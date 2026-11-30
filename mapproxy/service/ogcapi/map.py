@@ -384,7 +384,7 @@ def get_map_query(
     bgcolor = get_bgcolor(server, req)
     if bgcolor:
         image_opts.bgcolor = bgcolor
-    image_opts.transparent = get_transparent(req, bgcolor)
+    image_opts.transparent = get_transparent(req, bgcolor, format)
 
     return query, image_opts
 
@@ -425,7 +425,7 @@ def get_bgcolor(server: OGCAPIServer, req: Request):
     return bgcolor
 
 
-def get_transparent(req: Request, bgcolor):
+def get_transparent(req: Request, bgcolor, format: str) -> bool:
     transparent = req.args.get("transparent", None)
     if transparent is not None:
         if transparent == "true":
@@ -434,10 +434,13 @@ def get_transparent(req: Request, bgcolor):
             transparent = False
         else:
             raise OGCAPIServer.invalid_parameter("invalid value for transparent")
-    elif bgcolor:
+    else:
+        # OGC API - Maps, /req/background/transparent-definition C:
+        # without transparent and bgcolor the server SHALL assume true
         transparent = True
 
-    return transparent
+    # JPEG has no alpha channel, transparent areas would show the color hidden under them
+    return transparent and format != F_JPEG
 
 
 def render_map(
