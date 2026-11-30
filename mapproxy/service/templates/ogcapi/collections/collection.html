@@ -174,7 +174,7 @@ let init;
             return;
         }
 
-        let tileMatrixName = 'webmercator';
+        let tileMatrixName = 'WebMercatorQuad';
         if (srs === 'EPSG:4326') {
             tileMatrixName = 'GLOBAL_GEODETIC';
         }
@@ -184,12 +184,15 @@ let init;
         if (srs !== 'EPSG:4326' && srs !== 'EPSG:3857') {
             const tileMatrixSet = tiles.tilesets.find(ts => ts.crs === storageCrs && ts.title?.indexOf('GLOBAL') === -1) ?? tiles.tilesets[0];
             if (tileMatrixSet.links?.length > 0) {
-                url = tileMatrixSet.links.find(l => l.rel === 'item')?.href;
+                // OGCMapTile expects the tileset description, not the tile URL template ('item')
+                url = tileMatrixSet.links.find(l => l.rel === 'self')?.href ?? url;
             }
         }
 
         const ogc_map_tile_source = new ol.source.OGCMapTile({
             url,
+            // otherwise OpenLayers picks the last 'item' link (JPEG) and transparency is lost
+            mediaType: 'image/png',
             projection: srs
         });
 
