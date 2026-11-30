@@ -212,6 +212,35 @@ Both ``$WMS_URL`` and ``${WMS_URL}`` are equivalent. The braced syntax ``${...}`
 .. note::
   Environment variables are resolved at configuration load time. Changes to environment variables after MapProxy has started require a restart to take effect.
 
+.. index:: JSON schema, editor support
+
+Editor support
+""""""""""""""
+
+MapProxy ships JSON schemas for ``mapproxy.yaml`` (``mapproxy/config/config-schema.json``) and ``seed.yaml`` (``mapproxy/config/seed-schema.json``).
+MapProxy uses ``config-schema.json`` to log warnings for invalid options on startup.
+Editors with a YAML language server can use both schemas for auto-completion, documentation on hover and validation while you type.
+
+In Visual Studio Code, install the `YAML extension <https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml>`_ and add a comment to the first line of your configuration file:
+
+.. code-block:: yaml
+
+  # yaml-language-server: $schema=https://raw.githubusercontent.com/mapproxy/mapproxy/master/mapproxy/config/config-schema.json
+
+Use ``seed-schema.json`` for seeding configurations. Alternatively, map the schemas to file names in your VS Code ``settings.json``:
+
+.. code-block:: json
+
+  {
+    "yaml.schemas": {
+      "https://raw.githubusercontent.com/mapproxy/mapproxy/master/mapproxy/config/config-schema.json": ["mapproxy*.yaml"],
+      "https://raw.githubusercontent.com/mapproxy/mapproxy/master/mapproxy/config/seed-schema.json": ["seed*.yaml"]
+    }
+  }
+
+The schemas on ``master`` match the latest development version. To match your installed version, use the files from your MapProxy installation or replace ``master`` with the release tag in the URL.
+Configuration files that are only included with ``base`` are partial configurations; the editor will report missing ``layers`` and ``services`` sections for them.
+
 .. #################################################################################
 
 .. index:: services

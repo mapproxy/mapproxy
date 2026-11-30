@@ -66,6 +66,9 @@ def validate(conf_dict: dict) -> list[str]:
     if layers_conf is None:
         return errors
     else:
+        if isinstance(layers_conf, dict):
+            # legacy dict form {name: layer}
+            layers_conf = [dict(layer or {}, name=name) for name, layer in layers_conf.items()]
         return errors + list(itertools.chain.from_iterable(_validate_layer(conf_dict, layer) for layer in layers_conf))
 
 
@@ -93,7 +96,7 @@ def _validate_layer(conf_dict: dict, layer: dict) -> list[str]:
             continue
 
         errors.append(
-            f"Source '{source}' for layer '{layer['name']}' not in cache or source section"
+            f"Source '{source}' for layer '{layer.get('name')}' not in cache or source section"
         )
 
     for source in tile_sources:
@@ -102,7 +105,7 @@ def _validate_layer(conf_dict: dict, layer: dict) -> list[str]:
             continue
 
         errors.append(
-            f"Tile source '{source}' for layer '{layer['name']}' not in cache section"
+            f"Tile source '{source}' for layer '{layer.get('name')}' not in cache section"
         )
 
     return errors

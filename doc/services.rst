@@ -394,7 +394,7 @@ You can enable or disable the RESTful service with the ``restful`` option. It is
 URL Template
 ~~~~~~~~~~~~
 
-WMTS RESTful service supports custom URLs. You can configure your own URL templates with the ``restful_template`` and ``restful_fi_template``.
+WMTS RESTful service supports custom URLs. You can configure your own URL templates with the ``restful_template`` and ``restful_featureinfo_template``.
 
 The default template is ``/{Layer}/{TileMatrixSet}/{TileMatrix}/{TileCol}/{TileRow}.{Format}`` for tile requests and ``/{Layer}/{TileMatrixSet}/{TileMatrix}/{TileCol}/{TileRow}/{I}/{J}.{InfoFormat}`` for feature info requests. All RESTful WMTS requests begin with with ``/wmts`` and this prefix must not be added to the template.
 
@@ -411,7 +411,7 @@ with the following configuration:
       restful: true
       restful_template:
           '/1.0.0/{Layer}-{TileMatrixSet}/{TileMatrix}-{TileCol}-{TileRow}/tile'
-      restful_fi_template:
+      restful_featureinfo_template:
           '/1.0.0/{Layer}-{TileMatrixSet}/{TileMatrix}-{TileCol}-{TileRow}/{I}-{J}/{InfoFormat}'
 
 
