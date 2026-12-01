@@ -1,393 +1,2693 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/mapproxy/mapproxy/master/mapproxy/config/config-schema.json",
   "title": "MapProxy Configuration",
-  "description": "Configuration for a MapProxy server",
+  "description": "Configuration for a MapProxy server (mapproxy.yaml).",
   "type": "object",
   "properties": {
-    "layers": {
-      "description": "The published layers",
-      "type": "array",
+    "base": {
+      "description": "Other configuration file(s) to merge into this file.",
+      "type": ["string", "array"],
       "items": {
-        "$ref": "#/$defs/layer"
+        "type": "string"
       }
     },
-    "sources": {
-      "title": "sources",
-      "description": "The map data sources",
-      "type": "object",
-      "additionalProperties": {
-        "$ref": "#/$defs/source"
-      }
-    },
-    "services": {
-      "title": "services",
-      "description": "The available services and their configurations",
-      "type": "object",
-      "additionalProperties": false,
+    "globals": {
+      "type": ["object", "null"],
+      "description": "Global options.",
       "properties": {
-        "wms": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "title": "wms",
-              "description": "WMS service configuration",
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "attribution": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "text": {
-                      "type": "string"
-                    }
-                  }
-                },
-                "md": {
-                  "title": "md",
-                  "description": "The metadata config for the wms service",
-                  "$ref": "#/$defs/metadata"
-                },
-                "inspire_md": {
-                  "title": "md",
-                  "description": "The inspire metadata config for the wms service",
-                  "type": "object"
-                },
-                "srs": {
-                  "title": "srs",
-                  "description": "Supported SRS of the WMS service",
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "bbox_srs": {
-                  "title": "bbox_srs",
-                  "description": "Supported SRS of the BBOX of the WMS service",
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "oneOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": ["srs", "bbox"],
-                        "properties": {
-                          "srs": {
-                            "type": "string"
-                          },
-                          "bbox": {
-                            "type": "array",
-                            "minItems": 4,
-                            "maxItems": 4,
-                            "items": {
-                              "type": "number"
-                            }
-                          }
-                        }
-                      }
-                    ]
-                  }
-                },
-                "image_formats": {
-                  "title": "image_formats",
-                  "description": "List of image mime types",
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "type": "string"
-                  }
-                },
-                "featureinfo_types": {
-                  "title": "featureinfo_types",
-                  "description": "List of feature info types",
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "oneOf": [
-                      {
-                        "const": "text"
-                      },
-                      {
-                        "const": "html"
-                      },
-                      {
-                        "const": "xml"
-                      },
-                      {
-                        "const": "json"
-                      }
-                    ]
-                  }
-                },
-                "featureinfo_xslt": {
-                  "description": "XSLT to transform feature info",
-                  "oneOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "title": "featureinfo_xslt",
-                      "type": "object",
-                      "additionalProperties": false,
-                      "properties": {
-                        "html": {
-                          "type": "string"
-                        },
-                        "xml": {
-                          "type": "string"
-                        }
-                      }
-                    }
-                  ]
-                },
-                "strict": {
-                  "description": "Require wms feature info request to contain all required parameters",
-                  "type": "boolean"
-                },
-                "on_source_errors": {
-                  "description": "What to do when one or more sources return errors or no response at all",
-                  "oneOf": [
-                    {
-                      "const": "notify"
-                    },
-                    {
-                      "const": "raise"
-                    }
-                  ]
-                },
-                "max_output_pixels": {
-                  "description": "Maximum output size for a WMS requests in pixel",
-                  "type": "array",
-                  "minItems": 2,
-                  "maxItems": 2,
-                  "items": {
-                    "type": "integer"
-                  }
-                },
-                "versions": {
-                  "description": "Versions the the MapProxy WMS should support",
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          ]
-        },
-        "tms": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "title": "tms",
-              "description": "TMS service configuration",
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "use_grid_names": {
-                  "description": "Use name of grid instead of srs identifier in url",
-                  "type": "boolean"
-                },
-                "origin": {
-                  "description": "Change the default origin for the tiles",
-                  "oneOf": [
-                    {
-                      "const": "nw"
-                    },
-                    {
-                      "const": "sw"
-                    }
-                  ]
-                }
-              }
-            }
-          ]
-        },
-        "kml": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "title": "kml",
-              "description": "KML service configuration",
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "use_grid_names": {
-                  "description": "Use name of grid instead of srs identifier in url",
-                  "type": "boolean"
-                }
-              }
-            }
-          ]
-        },
-        "wmts": {
-          "oneOf": [
-            {
-              "type": "null"
-            },
-            {
-              "title": "wmts",
-              "description": "WMTS service configuration",
-              "type": "object",
-              "properties": {
-                "md": {
-                  "title": "md",
-                  "description": "The metadata config for the wmts service",
-                  "$ref": "#/$defs/metadata"
-                },
-                "kvp": {
-                  "title": "kvp",
-                  "description": "Enable KVP requests",
-                  "type": "boolean"
-                },
-                "restful": {
-                  "title": "restful",
-                  "description": "Enable restful requests",
-                  "type": "boolean"
-                },
-                "restful_template": {
-                  "title": "restful_template",
-                  "description": "URL Template for restful tile request",
-                  "type": "string"
-                },
-                "restful_fi_template": {
-                  "title": "restful_fi_template",
-                  "description": "URL Template for restful feature info request",
-                  "type": "string"
-                },
-                "featureinfo_formats": {
-                  "title": "featureinfo_formats",
-                  "description": "List of feature info formats",
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "type": "object",
-                    "additionalProperties": false,
-                    "properties": {
-                      "mimetype": {
-                        "type": "string"
-                      },
-                      "suffix": {
-                        "type": "string"
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          ]
-        },
-        "demo": {
-          "type": "null"
-        },
-        "ogcapi": {
-          "description": "OGCAPI service configuration",
-          "type": "object",
-          "additionalProperties": false,
+        "image": {
+          "type": ["object", "null"],
+          "description": "Global image options.",
           "properties": {
-            "enable_tiles": {
-              "title": "enable_tiles",
-              "description": "Whether to enable the OGC API Tiles service",
+            "resampling_method": {
+              "enum": ["nearest", "bilinear", "bicubic"],
+              "description": "Default resampling method.",
+              "default": "bicubic"
+            },
+            "paletted": {
               "type": "boolean",
+              "description": "Use paletted PNGs by default.",
               "default": true
             },
-            "enable_maps": {
-              "title": "enable_tiles",
-              "description": "Whether to enable the OGC API Maps service",
+            "stretch_factor": {
+              "type": "number",
+              "description": "Allowed stretching of tiles.",
+              "default": 1.15
+            },
+            "max_shrink_factor": {
+              "type": "number",
+              "description": "Allowed shrinking of tiles.",
+              "default": 4.0
+            },
+            "jpeg_quality": {
+              "type": "number",
+              "description": "Default JPEG quality (0-100).",
+              "default": 90
+            },
+            "transparent_color_tolerance": {
+              "type": "number",
+              "description": "Default tolerance for transparent_color.",
+              "default": 5
+            },
+            "formats": {
+              "type": "object",
+              "description": "Custom image formats, referenced by name.",
+              "additionalProperties": {
+                "$ref": "#/$defs/formatImageOpts"
+              }
+            },
+            "font_dir": {
+              "type": "string",
+              "description": "Directory with fonts for watermarks."
+            },
+            "merge_method": {
+              "type": "string",
+              "description": "Deprecated, has no effect.",
+              "deprecated": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "http": {
+          "type": ["object", "null"],
+          "description": "Global HTTP options.",
+          "properties": {
+            "method": {
+              "enum": ["AUTO", "GET", "POST"],
+              "description": "HTTP method for requests to the source.",
+              "default": "AUTO"
+            },
+            "client_timeout": {
+              "type": "number",
+              "description": "Timeout in seconds for requests to the source.",
+              "default": 60
+            },
+            "ssl_no_cert_checks": {
               "type": "boolean",
+              "description": "Disable SSL certificate verification.",
+              "default": false
+            },
+            "ssl_ca_certs": {
+              "type": "string",
+              "description": "File with trusted CA certificates."
+            },
+            "hide_error_details": {
+              "type": "boolean",
+              "description": "Hide details of source errors in responses.",
               "default": true
             },
-            "map_srs": {
-              "tile": "map_srs",
-              "description": "Defines which SRS the OGC API Maps service supports.",
+            "headers": {
+              "type": "object",
+              "description": "Additional HTTP headers.",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "manage_cookies": {
+              "type": "boolean",
+              "description": "Store and resend cookies from the source.",
+              "default": false
+            },
+            "access_control_allow_origin": {
+              "description": "Value of the Access-Control-Allow-Origin header ('' disables it).",
+              "type": ["string", "null"],
+              "default": "*"
+            },
+            "concurrent_requests": {
+              "type": "integer",
+              "description": "Default maximum number of parallel requests per source.",
+              "default": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "cache": {
+          "type": ["object", "null"],
+          "description": "Global cache options.",
+          "properties": {
+            "directory_permissions": {
+              "type": "string",
+              "description": "Permissions for new directories (octal), e.g. 775."
+            },
+            "file_permissions": {
+              "type": "string",
+              "description": "Permissions for new files (octal), e.g. 664."
+            },
+            "base_dir": {
+              "type": "string",
+              "description": "Base directory for all caches.",
+              "default": "./cache_data"
+            },
+            "lock_dir": {
+              "type": "string",
+              "description": "Directory for lock files.",
+              "default": "./cache_data/tile_locks"
+            },
+            "tile_lock_dir": {
+              "type": "string",
+              "description": "Directory for tile lock files."
+            },
+            "meta_size": {
               "type": "array",
-              "minItems": 1,
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Size of meta tiles in tiles [x, y]."
+            },
+            "meta_buffer": {
+              "type": "number",
+              "description": "Buffer in pixel around meta tiles."
+            },
+            "bulk_meta_tiles": {
+              "type": "boolean",
+              "description": "Request meta tiles in bulk from tile sources."
+            },
+            "max_tile_limit": {
+              "type": "number",
+              "description": "Maximum number of tiles a WMS request may use from a cache.",
+              "default": 500
+            },
+            "minimize_meta_requests": {
+              "type": "boolean",
+              "description": "Request only the required tiles of a meta tile.",
+              "default": false
+            },
+            "concurrent_tile_creators": {
+              "type": "integer",
+              "description": "Number of parallel tile creators per request.",
+              "default": 2
+            },
+            "link_single_color_images": {
+              "description": "Link single color tiles to one file instead of storing duplicates.",
+              "type": ["boolean", "string"],
+              "enum": [true, false, "symlink", "hardlink"]
+            },
+            "sqlite_timeout": {
+              "type": "number",
+              "description": "Timeout in seconds for SQLite locks.",
+              "default": 30
+            },
+            "sqlite_wal": {
+              "type": "boolean",
+              "description": "Use SQLite write-ahead logging."
+            },
+            "s3": {
+              "type": "object",
+              "description": "Defaults for S3 caches.",
+              "properties": {
+                "bucket_name": {
+                  "type": "string",
+                  "description": "Name of the bucket."
+                },
+                "profile_name": {
+                  "type": "string",
+                  "description": "AWS profile name."
+                },
+                "region_name": {
+                  "type": "string",
+                  "description": "AWS region."
+                },
+                "endpoint_url": {
+                  "type": "string",
+                  "description": "Endpoint URL for S3 compatible stores."
+                },
+                "username": {
+                  "type": "string",
+                  "description": "Username."
+                },
+                "access_control_list": {
+                  "type": "string",
+                  "description": "Canned ACL for new tiles."
+                },
+                "use_http_get": {
+                  "type": "boolean",
+                  "description": "Read tiles with plain HTTP GET requests."
+                },
+                "include_grid_name": {
+                  "type": "boolean",
+                  "description": "Include the grid name in the tile path."
+                }
+              },
+              "additionalProperties": false
+            },
+            "azureblob": {
+              "type": "object",
+              "description": "Defaults for Azure Blob caches.",
+              "properties": {
+                "connection_string": {
+                  "type": "string",
+                  "description": "Azure connection string."
+                },
+                "container_name": {
+                  "type": "string",
+                  "description": "Name of the container."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "grid": {
+          "type": ["object", "null"],
+          "description": "Global grid options.",
+          "properties": {
+            "tile_size": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Default tile size [width, height]."
+            }
+          },
+          "additionalProperties": false
+        },
+        "srs": {
+          "type": ["object", "null"],
+          "description": "Global SRS options.",
+          "properties": {
+            "axis_order_ne": {
+              "type": "array",
               "items": {
                 "type": "string"
               },
-              "default": ["EPSG:4326", "EPSG:3857"]
+              "description": "SRS with north/east axis order."
             },
-            "attribution": {
-              "title": "attribution",
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                 "text": {
-                    "title": "text",
-                    "description": "Attribution text",
-                    "type": "string"
-                 }
-              }
-            },
-            "md": {
-              "title": "md",
-              "description": "The metadata config for the OGCAPI service",
-              "$ref": "#/$defs/ogcapi_metadata"
-            },
-            "default_dataset_layers": {
-              "title": "default_dataset_layers",
-              "description": "List of layer(s) that are used by default for dataset-wide /map and /map/tiles requests. If that option is not set, those endpoints are not available.",
+            "axis_order_en": {
               "type": "array",
-              "minItems": 1,
               "items": {
                 "type": "string"
-              }
+              },
+              "description": "SRS with east/north axis order."
             },
-            "on_source_errors": {
-              "description": "What to do when one or more sources return errors or no response at all",
-              "oneOf": [
-                {
-                  "const": "notify"
-                },
-                {
-                  "const": "raise"
+            "proj_data_dir": {
+              "type": "string",
+              "description": "Directory with proj data files."
+            },
+            "preferred_src_proj": {
+              "type": "object",
+              "description": "Preferred source SRS per target SRS.",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
                 }
-              ]
-            },
-            "max_output_pixels": {
-              "description": "Maximum output size for a OGCAPI requests in pixel",
-              "type": "array",
-              "minItems": 2,
-              "maxItems": 2,
-              "items": {
-                "type": "integer"
               }
             }
-          }
+          },
+          "additionalProperties": false
+        },
+        "tiles": {
+          "type": ["object", "null"],
+          "description": "Global tile service options.",
+          "properties": {
+            "expires_hours": {
+              "type": "number",
+              "description": "Cache-Control max age for tiles in hours.",
+              "default": 72
+            }
+          },
+          "additionalProperties": false
+        },
+        "mapserver": {
+          "$ref": "#/$defs/mapserverOpts"
+        },
+        "renderd": {
+          "type": ["object", "null"],
+          "description": "renderd options.",
+          "properties": {
+            "address": {
+              "type": "string",
+              "description": "Address of the renderd daemon."
+            }
+          },
+          "additionalProperties": false
+        },
+        "wms": {
+          "type": ["object", "null"],
+          "description": "Defaults for the WMS service.",
+          "properties": {
+            "srs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Default SRS of the WMS."
+            },
+            "image_formats": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Default image formats of the WMS."
+            },
+            "strict": {
+              "type": "boolean",
+              "description": "Require all mandatory request parameters."
+            },
+            "on_source_errors": {
+              "enum": ["notify", "raise"],
+              "description": "Behaviour when a source fails: notify (add error text to the image) or raise (return an exception).",
+              "default": "notify"
+            },
+            "concurrent_layer_renderer": {
+              "type": "integer",
+              "description": "Number of layers rendered in parallel.",
+              "default": 1
+            },
+            "max_output_pixels": {
+              "description": "Maximum size of a requested image in pixel (number or [width, height]).",
+              "type": ["number", "array"],
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "ogcapi": {
+          "type": ["object", "null"],
+          "description": "Defaults for the OGC API service.",
+          "properties": {
+            "map_srs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Default SRS of the OGC API Maps service."
+            },
+            "image_formats": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Default image formats of the OGC API service."
+            },
+            "on_source_errors": {
+              "enum": ["notify", "raise"],
+              "description": "Behaviour when a source fails: notify (add error text to the image) or raise (return an exception).",
+              "default": "notify"
+            },
+            "concurrent_layer_renderer": {
+              "type": "integer",
+              "description": "Number of layers rendered in parallel.",
+              "default": 1
+            },
+            "max_output_pixels": {
+              "description": "Maximum size of a requested image in pixel (number or [width, height]).",
+              "type": ["number", "array"],
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "background": {
+          "type": ["object", "null"],
+          "description": "Demo background map.",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "Tile URL template of the demo background map."
+            }
+          },
+          "additionalProperties": false
+        },
+        "template_dir": {
+          "type": "string",
+          "description": "Directory with custom service templates."
         }
+      },
+      "additionalProperties": false
+    },
+    "services": {
+      "type": "object",
+      "description": "Services MapProxy offers. Plugins can add further services.",
+      "properties": {
+        "wms": {
+          "$ref": "#/$defs/wmsService"
+        },
+        "wmts": {
+          "$ref": "#/$defs/wmtsService"
+        },
+        "tms": {
+          "type": ["object", "null"],
+          "description": "TMS service.",
+          "properties": {
+            "use_grid_names": {
+              "type": "boolean",
+              "description": "Use grid names instead of SRS codes in URLs."
+            },
+            "origin": {
+              "enum": ["sw", "nw"],
+              "description": "Origin of the tiles."
+            },
+            "md": {
+              "$ref": "#/$defs/serviceMd"
+            }
+          },
+          "additionalProperties": false
+        },
+        "kml": {
+          "type": ["object", "null"],
+          "description": "KML service.",
+          "properties": {
+            "use_grid_names": {
+              "type": "boolean",
+              "description": "Use grid names instead of SRS codes in URLs."
+            },
+            "md": {
+              "$ref": "#/$defs/serviceMd"
+            }
+          },
+          "additionalProperties": false
+        },
+        "demo": {
+          "type": ["object", "null"],
+          "description": "Demo service (not recommended in production).",
+          "properties": {
+            "md": {
+              "$ref": "#/$defs/serviceMd"
+            },
+            "background": {
+              "type": "object",
+              "description": "Background map.",
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "description": "Tile URL template of the background map."
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "ogcapi": {
+          "$ref": "#/$defs/ogcapiService"
+        }
+      },
+      "additionalProperties": false
+    },
+    "layers": {
+      "description": "Published layers.",
+      "type": ["array", "object"],
+      "items": {
+        "$ref": "#/$defs/layer"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/legacyLayer"
       }
     },
     "caches": {
-      "title": "caches",
-      "description": "The configured caches",
-      "type": "object",
+      "type": ["object", "null"],
+      "description": "Tile caches.",
       "additionalProperties": {
         "$ref": "#/$defs/cache"
       }
     },
-    "grids": {},
-
-    "globals": {}
+    "sources": {
+      "type": ["object", "null"],
+      "description": "Data sources.",
+      "additionalProperties": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "grids": {
+      "type": ["object", "null"],
+      "description": "Tile grids. GLOBAL_GEODETIC, GLOBAL_MERCATOR and GLOBAL_WEBMERCATOR are predefined.",
+      "additionalProperties": {
+        "$ref": "#/$defs/grid"
+      }
+    },
+    "parts": {
+      "description": "Free-form section for YAML anchors that are referenced elsewhere."
+    },
+    "__config_files__": {
+      "description": "Internal, set by MapProxy."
+    }
   },
   "required": ["layers", "services"],
-
+  "additionalProperties": false,
   "$defs": {
-    "layer": {
-      "title": "layer",
-      "description": "Configuration of a published layer",
+    "bbox": {
+      "description": "Bounding box as \"minx,miny,maxx,maxy\" or [minx, miny, maxx, maxy].",
+      "type": ["string", "array"],
+      "items": {
+        "type": ["number", "string"]
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "color": {
+      "description": "Color as hex string ('#ff0000') or list of 3-4 integers.",
+      "type": ["string", "array"],
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 3,
+      "maxItems": 4
+    },
+    "timeSpec": {
       "type": "object",
+      "description": "Point in time, either relative (weeks/days/hours/minutes/seconds before now), absolute (time) or the modification time of a file (mtime).",
+      "properties": {
+        "seconds": {
+          "type": "number",
+          "description": "Seconds (added to the other time units)."
+        },
+        "minutes": {
+          "type": "number",
+          "description": "Minutes (added to the other time units)."
+        },
+        "hours": {
+          "type": "number",
+          "description": "Hours (added to the other time units)."
+        },
+        "days": {
+          "type": "number",
+          "description": "Days (added to the other time units)."
+        },
+        "weeks": {
+          "type": "number",
+          "description": "Weeks (added to the other time units)."
+        },
+        "time": {
+          "description": "Absolute timestamp, e.g. '2010-10-21T12:35:00'."
+        },
+        "mtime": {
+          "type": "string",
+          "description": "Path of a file; its modification time is used as timestamp."
+        }
+      },
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "object",
+      "description": "Area for which data is available or should be processed.",
+      "properties": {
+        "polygons": {
+          "type": "string",
+          "description": "Text file with WKT polygons or a GeoJSON file."
+        },
+        "polygons_srs": {
+          "type": "string",
+          "description": "SRS of the polygons.",
+          "examples": ["EPSG:4326"]
+        },
+        "bbox": {
+          "$ref": "#/$defs/bbox",
+          "description": "Bounding box of the coverage (minx,miny,maxx,maxy)."
+        },
+        "bbox_srs": {
+          "type": "string",
+          "description": "SRS of the bbox.",
+          "examples": ["EPSG:4326"]
+        },
+        "ogr_datasource": {
+          "type": "string",
+          "description": "OGR datasource (deprecated, use datasource)."
+        },
+        "ogr_where": {
+          "type": "string",
+          "description": "OGR SQL WHERE statement (deprecated, use where)."
+        },
+        "ogr_srs": {
+          "type": "string",
+          "description": "SRS of the OGR datasource (deprecated, use srs)."
+        },
+        "datasource": {
+          "description": "OGR datasource, WKT or GeoJSON file, or a bounding box.",
+          "type": ["string", "array"],
+          "items": {
+            "type": "number"
+          }
+        },
+        "where": {
+          "type": "string",
+          "description": "OGR SQL WHERE statement to select geometries from the datasource."
+        },
+        "srs": {
+          "type": "string",
+          "description": "SRS of the coverage geometry.",
+          "examples": ["EPSG:4326"]
+        },
+        "expire_tiles": {
+          "type": "string",
+          "description": "File or directory with expire tiles lists (EPSG:3857 tiles)."
+        },
+        "union": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverage"
+          },
+          "description": "Union of all listed coverages."
+        },
+        "difference": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverage"
+          },
+          "description": "First coverage minus all following coverages."
+        },
+        "intersection": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverage"
+          },
+          "description": "Intersection of all listed coverages."
+        },
+        "clip": {
+          "type": "boolean",
+          "description": "Clip source requests/tiles exactly to the coverage geometry.",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "encodingOptions": {
+      "type": "object",
+      "description": "Format specific encoding options.",
+      "properties": {
+        "jpeg_quality": {
+          "type": "integer",
+          "description": "JPEG quality (0-100).",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "quantizer": {
+          "enum": ["fastoctree", "mediancut"],
+          "description": "Algorithm to reduce colors for paletted PNGs."
+        },
+        "tiff_compression": {
+          "enum": ["raw", "tiff_lzw", "jpeg"],
+          "description": "Compression for TIFF images."
+        }
+      },
+      "additionalProperties": false
+    },
+    "imageOpts": {
+      "type": "object",
+      "description": "Image options.",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "Image mode.",
+          "examples": ["RGB", "RGBA", "P", "I", "L"]
+        },
+        "colors": {
+          "type": "integer",
+          "description": "Number of colors for paletted images (0 disables quantizing)."
+        },
+        "transparent": {
+          "type": "boolean",
+          "description": "Whether the image should be transparent."
+        },
+        "resampling_method": {
+          "enum": ["nearest", "bilinear", "bicubic"],
+          "description": "Resampling method for transformed/scaled images."
+        },
+        "format": {
+          "type": "string",
+          "description": "Image format (MIME type or name of a globals.image.formats entry).",
+          "examples": ["image/png", "image/jpeg", "png8", "mixed"]
+        },
+        "encoding_options": {
+          "$ref": "#/$defs/encodingOptions"
+        },
+        "merge_method": {
+          "type": "string",
+          "description": "Deprecated, has no effect.",
+          "deprecated": true
+        },
+        "opacity": {
+          "type": "number",
+          "description": "Opacity (0.0-1.0) when merging this image with others.",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "sourceImageOpts": {
+      "type": "object",
+      "description": "Image options.",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "Image mode.",
+          "examples": ["RGB", "RGBA", "P", "I", "L"]
+        },
+        "colors": {
+          "type": "integer",
+          "description": "Number of colors for paletted images (0 disables quantizing)."
+        },
+        "transparent": {
+          "type": "boolean",
+          "description": "Whether the image should be transparent."
+        },
+        "resampling_method": {
+          "enum": ["nearest", "bilinear", "bicubic"],
+          "description": "Resampling method for transformed/scaled images."
+        },
+        "format": {
+          "type": "string",
+          "description": "Image format (MIME type or name of a globals.image.formats entry).",
+          "examples": ["image/png", "image/jpeg", "png8", "mixed"]
+        },
+        "encoding_options": {
+          "$ref": "#/$defs/encodingOptions"
+        },
+        "merge_method": {
+          "type": "string",
+          "description": "Deprecated, has no effect.",
+          "deprecated": true
+        },
+        "opacity": {
+          "type": "number",
+          "description": "Opacity (0.0-1.0) when merging this image with others.",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "transparent_color": {
+          "$ref": "#/$defs/color",
+          "description": "Color that should be made transparent."
+        },
+        "transparent_color_tolerance": {
+          "type": "number",
+          "description": "Tolerance for transparent_color.",
+          "default": 5
+        }
+      },
+      "additionalProperties": false
+    },
+    "formatImageOpts": {
+      "type": "object",
+      "description": "Image format.",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "description": "Image mode.",
+          "examples": ["RGB", "RGBA", "P", "I", "L"]
+        },
+        "colors": {
+          "type": "integer",
+          "description": "Number of colors for paletted images (0 disables quantizing)."
+        },
+        "transparent": {
+          "type": "boolean",
+          "description": "Whether the image should be transparent."
+        },
+        "resampling_method": {
+          "enum": ["nearest", "bilinear", "bicubic"],
+          "description": "Resampling method for transformed/scaled images."
+        },
+        "format": {
+          "type": "string",
+          "description": "Image format (MIME type or name of a globals.image.formats entry).",
+          "examples": ["image/png", "image/jpeg", "png8", "mixed"]
+        },
+        "encoding_options": {
+          "$ref": "#/$defs/encodingOptions"
+        },
+        "merge_method": {
+          "type": "string",
+          "description": "Deprecated, has no effect.",
+          "deprecated": true
+        },
+        "opacity": {
+          "type": "number",
+          "description": "Opacity (0.0-1.0) when merging this image with others.",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "bgcolor": {
+          "$ref": "#/$defs/color",
+          "description": "Background color."
+        }
+      },
+      "additionalProperties": false
+    },
+    "httpOpts": {
+      "type": "object",
+      "description": "HTTP options for the source.",
+      "properties": {
+        "method": {
+          "enum": ["AUTO", "GET", "POST"],
+          "description": "HTTP method for requests to the source.",
+          "default": "AUTO"
+        },
+        "client_timeout": {
+          "type": "number",
+          "description": "Timeout in seconds for requests to the source.",
+          "default": 60
+        },
+        "ssl_no_cert_checks": {
+          "type": "boolean",
+          "description": "Disable SSL certificate verification.",
+          "default": false
+        },
+        "ssl_ca_certs": {
+          "type": "string",
+          "description": "File with trusted CA certificates."
+        },
+        "hide_error_details": {
+          "type": "boolean",
+          "description": "Hide details of source errors in responses.",
+          "default": true
+        },
+        "headers": {
+          "type": "object",
+          "description": "Additional HTTP headers.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "manage_cookies": {
+          "type": "boolean",
+          "description": "Store and resend cookies from the source.",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "onError": {
+      "type": "object",
+      "description": "Handle source errors by HTTP status code (or `other` for all remaining errors).",
+      "propertyNames": {
+        "pattern": "^([0-9]{3}|other)$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "response": {
+            "description": "Color (e.g. '#ff0000', [255, 0, 0]) or 'transparent' to return instead of the error.",
+            "type": ["string", "array"],
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 3,
+            "maxItems": 4
+          },
+          "cache": {
+            "type": "boolean",
+            "description": "Store the response in the cache.",
+            "default": false
+          },
+          "authorize_stale": {
+            "type": "boolean",
+            "description": "Return stale tiles from the cache instead of the response.",
+            "default": false
+          }
+        },
+        "required": ["response"],
+        "additionalProperties": false
+      }
+    },
+    "mapserverOpts": {
+      "type": ["object", "null"],
+      "description": "MapServer options.",
+      "properties": {
+        "binary": {
+          "type": "string",
+          "description": "Path of the mapserv binary."
+        },
+        "working_dir": {
+          "type": "string",
+          "description": "Working directory for mapserv."
+        }
+      },
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "description": "Data source. The available options depend on `type`.",
+      "properties": {
+        "type": {
+          "description": "Source type. Plugins can add further types.",
+          "anyOf": [
+            {
+              "enum": ["wms", "mapserver", "tile", "mapnik", "arcgis", "debug", "ogcapitiles", "ogcapimaps"]
+            },
+            {
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "required": ["type"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "wms"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/source_wms"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "mapserver"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/source_mapserver"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "tile"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/source_tile"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "mapnik"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/source_mapnik"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "arcgis"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/source_arcgis"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "debug"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/source_debug"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ogcapitiles"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/source_ogcapitiles"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ogcapimaps"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/source_ogcapimaps"
+          }
+        }
+      ]
+    },
+    "source_wms": {
+      "type": "object",
+      "description": "WMS source.",
+      "properties": {
+        "type": {
+          "const": "wms",
+          "description": "WMS source."
+        },
+        "max_scale": {
+          "type": "number",
+          "description": "Maximum scale denominator."
+        },
+        "min_scale": {
+          "type": "number",
+          "description": "Minimum scale denominator."
+        },
+        "max_res": {
+          "type": "number",
+          "description": "Maximum resolution (in units per pixel)."
+        },
+        "min_res": {
+          "type": "number",
+          "description": "Minimum resolution (in units per pixel)."
+        },
+        "concurrent_requests": {
+          "type": "integer",
+          "description": "Maximum number of parallel requests to this source."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        },
+        "seed_only": {
+          "type": "boolean",
+          "description": "Only use this source while seeding.",
+          "default": false
+        },
+        "wms_opts": {
+          "type": "object",
+          "description": "WMS options.",
+          "properties": {
+            "version": {
+              "enum": ["1.0.0", "1.1.0", "1.1.1", "1.3.0"],
+              "description": "WMS version of the source.",
+              "default": "1.1.1"
+            },
+            "map": {
+              "type": "boolean",
+              "description": "Use the source for GetMap requests.",
+              "default": true
+            },
+            "featureinfo": {
+              "type": "boolean",
+              "description": "Use the source for GetFeatureInfo requests.",
+              "default": false
+            },
+            "legendgraphic": {
+              "type": "boolean",
+              "description": "Use the source for GetLegendGraphic requests.",
+              "default": false
+            },
+            "legendurl": {
+              "type": "string",
+              "description": "URL of a static legend image."
+            },
+            "featureinfo_format": {
+              "type": "string",
+              "description": "INFO_FORMAT for GetFeatureInfo requests.",
+              "examples": ["text/html", "application/json"]
+            },
+            "featureinfo_xslt": {
+              "type": "string",
+              "description": "XSLT file to transform the feature info response."
+            },
+            "featureinfo_out_format": {
+              "type": "string",
+              "description": "Output format of featureinfo_xslt."
+            },
+            "query_layers": {
+              "type": "string",
+              "description": "QUERY_LAYERS for GetFeatureInfo requests."
+            }
+          },
+          "additionalProperties": false
+        },
+        "image": {
+          "$ref": "#/$defs/sourceImageOpts"
+        },
+        "supported_formats": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Image formats the source supports."
+        },
+        "supported_srs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "SRS the source supports."
+        },
+        "http": {
+          "$ref": "#/$defs/httpOpts"
+        },
+        "on_error": {
+          "$ref": "#/$defs/onError"
+        },
+        "forward_req_params": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Request parameters that are forwarded to the source."
+        },
+        "req": {
+          "type": "object",
+          "description": "Request parameters. Any WMS parameter can be added.",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "URL of the WMS."
+            },
+            "layers": {
+              "type": ["string", "integer"],
+              "description": "Comma separated list of WMS layers."
+            },
+            "transparent": {
+              "description": "Request transparent images.",
+              "type": ["boolean", "string"]
+            },
+            "format": {
+              "type": "string",
+              "description": "Force this request format."
+            },
+            "styles": {
+              "type": "string",
+              "description": "WMS STYLES parameter."
+            },
+            "sld": {
+              "type": "string",
+              "description": "SLD URL (file:// for local files)."
+            },
+            "sld_body": {
+              "type": "string",
+              "description": "Inline SLD."
+            }
+          },
+          "required": ["url"]
+        }
+      },
+      "required": ["type", "req"],
+      "additionalProperties": false
+    },
+    "source_mapserver": {
+      "type": "object",
+      "description": "MapServer source (called via CGI).",
+      "properties": {
+        "type": {
+          "const": "mapserver",
+          "description": "MapServer source (called via CGI)."
+        },
+        "max_scale": {
+          "type": "number",
+          "description": "Maximum scale denominator."
+        },
+        "min_scale": {
+          "type": "number",
+          "description": "Minimum scale denominator."
+        },
+        "max_res": {
+          "type": "number",
+          "description": "Maximum resolution (in units per pixel)."
+        },
+        "min_res": {
+          "type": "number",
+          "description": "Minimum resolution (in units per pixel)."
+        },
+        "concurrent_requests": {
+          "type": "integer",
+          "description": "Maximum number of parallel requests to this source."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        },
+        "seed_only": {
+          "type": "boolean",
+          "description": "Only use this source while seeding.",
+          "default": false
+        },
+        "wms_opts": {
+          "type": "object",
+          "description": "WMS options.",
+          "properties": {
+            "version": {
+              "enum": ["1.0.0", "1.1.0", "1.1.1", "1.3.0"],
+              "description": "WMS version of the source.",
+              "default": "1.1.1"
+            },
+            "map": {
+              "type": "boolean",
+              "description": "Use the source for GetMap requests.",
+              "default": true
+            },
+            "featureinfo": {
+              "type": "boolean",
+              "description": "Use the source for GetFeatureInfo requests.",
+              "default": false
+            },
+            "legendgraphic": {
+              "type": "boolean",
+              "description": "Use the source for GetLegendGraphic requests.",
+              "default": false
+            },
+            "legendurl": {
+              "type": "string",
+              "description": "URL of a static legend image."
+            },
+            "featureinfo_format": {
+              "type": "string",
+              "description": "INFO_FORMAT for GetFeatureInfo requests.",
+              "examples": ["text/html", "application/json"]
+            },
+            "featureinfo_xslt": {
+              "type": "string",
+              "description": "XSLT file to transform the feature info response."
+            },
+            "featureinfo_out_format": {
+              "type": "string",
+              "description": "Output format of featureinfo_xslt."
+            },
+            "query_layers": {
+              "type": "string",
+              "description": "QUERY_LAYERS for GetFeatureInfo requests."
+            }
+          },
+          "additionalProperties": false
+        },
+        "image": {
+          "$ref": "#/$defs/sourceImageOpts"
+        },
+        "supported_formats": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Image formats the source supports."
+        },
+        "supported_srs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "SRS the source supports."
+        },
+        "forward_req_params": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Request parameters that are forwarded to the source."
+        },
+        "on_error": {
+          "$ref": "#/$defs/onError"
+        },
+        "req": {
+          "type": "object",
+          "description": "Request parameters. Any WMS parameter can be added.",
+          "properties": {
+            "map": {
+              "type": "string",
+              "description": "Path of the mapfile."
+            },
+            "layers": {
+              "type": ["string", "integer"],
+              "description": "Comma separated list of layers."
+            },
+            "transparent": {
+              "description": "Request transparent images.",
+              "type": ["boolean", "string"]
+            }
+          },
+          "required": ["map"]
+        },
+        "mapserver": {
+          "$ref": "#/$defs/mapserverOpts"
+        }
+      },
+      "required": ["type", "req"],
+      "additionalProperties": false
+    },
+    "source_tile": {
+      "type": "object",
+      "description": "Tile service source (TMS, XYZ, ...).",
+      "properties": {
+        "type": {
+          "const": "tile",
+          "description": "Tile service source (TMS, XYZ, ...)."
+        },
+        "max_scale": {
+          "type": "number",
+          "description": "Maximum scale denominator."
+        },
+        "min_scale": {
+          "type": "number",
+          "description": "Minimum scale denominator."
+        },
+        "max_res": {
+          "type": "number",
+          "description": "Maximum resolution (in units per pixel)."
+        },
+        "min_res": {
+          "type": "number",
+          "description": "Minimum resolution (in units per pixel)."
+        },
+        "concurrent_requests": {
+          "type": "integer",
+          "description": "Maximum number of parallel requests to this source."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        },
+        "seed_only": {
+          "type": "boolean",
+          "description": "Only use this source while seeding.",
+          "default": false
+        },
+        "url": {
+          "type": "string",
+          "description": "URL template, e.g. http://example.org/%(tms_path)s.png. Placeholders: %(x)s %(y)s %(z)s %(format)s %(quadkey)s %(tc_path)s %(tms_path)s %(arcgiscache_path)s %(bbox)s"
+        },
+        "transparent": {
+          "type": "boolean",
+          "description": "Whether the tiles are transparent."
+        },
+        "image": {
+          "$ref": "#/$defs/imageOpts"
+        },
+        "grid": {
+          "type": "string",
+          "description": "Grid of the tile source.",
+          "default": "GLOBAL_MERCATOR"
+        },
+        "request_format": {
+          "type": "string",
+          "description": "Image format of the tiles."
+        },
+        "origin": {
+          "type": "string",
+          "description": "Deprecated, use a grid with the right origin.",
+          "deprecated": true
+        },
+        "http": {
+          "$ref": "#/$defs/httpOpts"
+        },
+        "on_error": {
+          "$ref": "#/$defs/onError"
+        }
+      },
+      "required": ["type", "url"],
+      "additionalProperties": false
+    },
+    "source_mapnik": {
+      "type": "object",
+      "description": "Mapnik source.",
+      "properties": {
+        "type": {
+          "const": "mapnik",
+          "description": "Mapnik source."
+        },
+        "max_scale": {
+          "type": "number",
+          "description": "Maximum scale denominator."
+        },
+        "min_scale": {
+          "type": "number",
+          "description": "Minimum scale denominator."
+        },
+        "max_res": {
+          "type": "number",
+          "description": "Maximum resolution (in units per pixel)."
+        },
+        "min_res": {
+          "type": "number",
+          "description": "Minimum resolution (in units per pixel)."
+        },
+        "concurrent_requests": {
+          "type": "integer",
+          "description": "Maximum number of parallel requests to this source."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        },
+        "seed_only": {
+          "type": "boolean",
+          "description": "Only use this source while seeding.",
+          "default": false
+        },
+        "mapfile": {
+          "type": "string",
+          "description": "Path of the Mapnik XML file."
+        },
+        "transparent": {
+          "type": "boolean",
+          "description": "Whether the images are transparent."
+        },
+        "image": {
+          "$ref": "#/$defs/imageOpts"
+        },
+        "layers": {
+          "description": "Layers to render.",
+          "type": ["string", "array"],
+          "items": {
+            "type": "string"
+          }
+        },
+        "use_mapnik2": {
+          "type": "boolean",
+          "description": "Deprecated, has no effect.",
+          "deprecated": true
+        },
+        "scale_factor": {
+          "type": "number",
+          "description": "Scale factor for rendering."
+        },
+        "multithreaded": {
+          "type": "boolean",
+          "description": "Render with multiple threads.",
+          "default": false
+        }
+      },
+      "required": ["type", "mapfile"],
+      "additionalProperties": false
+    },
+    "source_arcgis": {
+      "type": "object",
+      "description": "ArcGIS REST MapServer or ImageServer source.",
+      "properties": {
+        "type": {
+          "const": "arcgis",
+          "description": "ArcGIS REST MapServer or ImageServer source."
+        },
+        "max_scale": {
+          "type": "number",
+          "description": "Maximum scale denominator."
+        },
+        "min_scale": {
+          "type": "number",
+          "description": "Minimum scale denominator."
+        },
+        "max_res": {
+          "type": "number",
+          "description": "Maximum resolution (in units per pixel)."
+        },
+        "min_res": {
+          "type": "number",
+          "description": "Minimum resolution (in units per pixel)."
+        },
+        "concurrent_requests": {
+          "type": "integer",
+          "description": "Maximum number of parallel requests to this source."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        },
+        "seed_only": {
+          "type": "boolean",
+          "description": "Only use this source while seeding.",
+          "default": false
+        },
+        "req": {
+          "type": "object",
+          "description": "Request parameters. Additional ArcGIS REST parameters can be added.",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "URL of the ArcGIS REST MapServer or ImageServer."
+            },
+            "dpi": {
+              "type": "integer",
+              "description": "DPI for the export request."
+            },
+            "layers": {
+              "type": "string",
+              "description": "Layers to show, e.g. show:0,1."
+            },
+            "transparent": {
+              "description": "Request transparent images.",
+              "type": ["boolean", "string"]
+            },
+            "time": {
+              "type": "string",
+              "description": "Time parameter."
+            },
+            "format": {
+              "type": "string",
+              "description": "Force this request format."
+            }
+          },
+          "required": ["url"]
+        },
+        "opts": {
+          "type": "object",
+          "description": "ArcGIS options.",
+          "properties": {
+            "map": {
+              "type": "boolean",
+              "description": "Use the source for map requests.",
+              "default": true
+            },
+            "featureinfo": {
+              "type": "boolean",
+              "description": "Use the source for feature info (identify) requests.",
+              "default": false
+            },
+            "featureinfo_tolerance": {
+              "type": "number",
+              "description": "Tolerance in pixel for identify requests."
+            },
+            "featureinfo_return_geometries": {
+              "type": "boolean",
+              "description": "Return geometries in identify responses."
+            }
+          },
+          "additionalProperties": false
+        },
+        "image": {
+          "$ref": "#/$defs/imageOpts"
+        },
+        "transparent": {
+          "type": "boolean",
+          "description": "Whether the images are transparent."
+        },
+        "supported_formats": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Image formats the source supports."
+        },
+        "supported_srs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "SRS the source supports."
+        },
+        "http": {
+          "$ref": "#/$defs/httpOpts"
+        },
+        "on_error": {
+          "$ref": "#/$defs/onError"
+        }
+      },
+      "required": ["type", "req"],
+      "additionalProperties": false
+    },
+    "source_debug": {
+      "type": "object",
+      "description": "Debug source that renders tile coordinates.",
+      "properties": {
+        "type": {
+          "const": "debug",
+          "description": "Debug source that renders tile coordinates."
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "source_ogcapitiles": {
+      "type": "object",
+      "description": "OGC API Tiles source.",
+      "properties": {
+        "type": {
+          "const": "ogcapitiles",
+          "description": "OGC API Tiles source."
+        },
+        "max_scale": {
+          "type": "number",
+          "description": "Maximum scale denominator."
+        },
+        "min_scale": {
+          "type": "number",
+          "description": "Minimum scale denominator."
+        },
+        "max_res": {
+          "type": "number",
+          "description": "Maximum resolution (in units per pixel)."
+        },
+        "min_res": {
+          "type": "number",
+          "description": "Minimum resolution (in units per pixel)."
+        },
+        "concurrent_requests": {
+          "type": "integer",
+          "description": "Maximum number of parallel requests to this source."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        },
+        "seed_only": {
+          "type": "boolean",
+          "description": "Only use this source while seeding.",
+          "default": false
+        },
+        "landingpage_url": {
+          "type": "string",
+          "description": "URL of the OGC API landing page."
+        },
+        "collection": {
+          "type": "string",
+          "description": "Collection id."
+        },
+        "tile_matrix_set_id": {
+          "type": "string",
+          "description": "TileMatrixSet id."
+        },
+        "image": {
+          "$ref": "#/$defs/imageOpts"
+        },
+        "http": {
+          "$ref": "#/$defs/httpOpts"
+        },
+        "on_error": {
+          "$ref": "#/$defs/onError"
+        }
+      },
+      "required": ["type", "landingpage_url"],
+      "additionalProperties": false
+    },
+    "source_ogcapimaps": {
+      "type": "object",
+      "description": "OGC API Maps source.",
+      "properties": {
+        "type": {
+          "const": "ogcapimaps",
+          "description": "OGC API Maps source."
+        },
+        "max_scale": {
+          "type": "number",
+          "description": "Maximum scale denominator."
+        },
+        "min_scale": {
+          "type": "number",
+          "description": "Minimum scale denominator."
+        },
+        "max_res": {
+          "type": "number",
+          "description": "Maximum resolution (in units per pixel)."
+        },
+        "min_res": {
+          "type": "number",
+          "description": "Minimum resolution (in units per pixel)."
+        },
+        "concurrent_requests": {
+          "type": "integer",
+          "description": "Maximum number of parallel requests to this source."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage"
+        },
+        "seed_only": {
+          "type": "boolean",
+          "description": "Only use this source while seeding.",
+          "default": false
+        },
+        "landingpage_url": {
+          "type": "string",
+          "description": "URL of the OGC API landing page."
+        },
+        "collection": {
+          "type": "string",
+          "description": "Collection id."
+        },
+        "supported_srs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "SRS the source supports."
+        },
+        "transparent": {
+          "type": "boolean",
+          "description": "Request transparent images."
+        },
+        "image": {
+          "$ref": "#/$defs/sourceImageOpts"
+        },
+        "bgcolor": {
+          "$ref": "#/$defs/color",
+          "description": "Background color."
+        },
+        "http": {
+          "$ref": "#/$defs/httpOpts"
+        },
+        "on_error": {
+          "$ref": "#/$defs/onError"
+        }
+      },
+      "required": ["type", "landingpage_url"],
+      "additionalProperties": false
+    },
+    "cache": {
+      "type": "object",
+      "description": "Tile cache.",
+      "properties": {
+        "sources": {
+          "description": "Sources and caches for this cache, or band merging configuration.",
+          "type": ["array", "object"],
+          "items": {
+            "type": ["string", "integer"]
+          },
+          "properties": {
+            "r": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/bandSource"
+              },
+              "description": "Band merging: sources for the red band."
+            },
+            "g": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/bandSource"
+              },
+              "description": "Band merging: sources for the green band."
+            },
+            "b": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/bandSource"
+              },
+              "description": "Band merging: sources for the blue band."
+            },
+            "a": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/bandSource"
+              },
+              "description": "Band merging: sources for the alpha band."
+            },
+            "l": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/bandSource"
+              },
+              "description": "Band merging: sources for the luminance band."
+            }
+          },
+          "additionalProperties": false
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the cache."
+        },
+        "grids": {
+          "type": "array",
+          "items": {
+            "type": ["string", "integer"]
+          },
+          "description": "Grids the cache stores tiles for."
+        },
+        "cache_dir": {
+          "type": "string",
+          "description": "Directory for this cache."
+        },
+        "meta_size": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Size of meta tiles in tiles [x, y]."
+        },
+        "meta_buffer": {
+          "type": "number",
+          "description": "Buffer in pixel around meta tiles."
+        },
+        "bulk_meta_tiles": {
+          "type": "boolean",
+          "description": "Request meta tiles in bulk from tile sources."
+        },
+        "minimize_meta_requests": {
+          "type": "boolean",
+          "description": "Request only the required tiles of a meta tile."
+        },
+        "concurrent_tile_creators": {
+          "type": "integer",
+          "description": "Number of parallel tile creators per request."
+        },
+        "max_tile_limit": {
+          "type": "integer",
+          "description": "Maximum number of tiles a WMS request may use from this cache."
+        },
+        "disable_storage": {
+          "type": "boolean",
+          "description": "Do not store tiles, request them always from the sources."
+        },
+        "format": {
+          "type": "string",
+          "description": "Internal image format of the cache.",
+          "default": "image/png",
+          "examples": ["image/png", "image/jpeg", "mixed"]
+        },
+        "image": {
+          "$ref": "#/$defs/imageOpts"
+        },
+        "request_format": {
+          "type": "string",
+          "description": "Image format used for requests to the sources."
+        },
+        "use_direct_from_level": {
+          "type": "integer",
+          "description": "Request the sources directly from this level on (no caching)."
+        },
+        "use_direct_from_res": {
+          "type": "number",
+          "description": "Request the sources directly from this resolution on (no caching)."
+        },
+        "link_single_color_images": {
+          "description": "Link single color tiles to one file instead of storing duplicates.",
+          "type": ["boolean", "string"],
+          "enum": [true, false, "symlink", "hardlink"]
+        },
+        "cache_rescaled_tiles": {
+          "type": "boolean",
+          "description": "Store tiles created by upscale_tiles/downscale_tiles."
+        },
+        "upscale_tiles": {
+          "type": "integer",
+          "description": "Create missing tiles from up to this many levels above."
+        },
+        "downscale_tiles": {
+          "type": "integer",
+          "description": "Create missing tiles from up to this many levels below."
+        },
+        "refresh_before": {
+          "$ref": "#/$defs/timeSpec",
+          "description": "Recreate tiles older than this point in time on request."
+        },
+        "watermark": {
+          "type": "object",
+          "description": "Add a watermark to new tiles.",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "Watermark text."
+            },
+            "font_size": {
+              "type": "number",
+              "description": "Font size.",
+              "default": 24
+            },
+            "color": {
+              "description": "Text color, e.g. '#ff0000' or [255, 0, 0].",
+              "type": ["string", "array"],
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "opacity": {
+              "type": "integer",
+              "description": "Opacity (0-255).",
+              "minimum": 0,
+              "maximum": 255,
+              "default": 30
+            },
+            "spacing": {
+              "const": "wide",
+              "description": "Place the watermark only on every other tile."
+            }
+          },
+          "additionalProperties": false
+        },
+        "cache": {
+          "$ref": "#/$defs/cacheBackend"
+        }
+      },
+      "additionalProperties": false
+    },
+    "cacheBackend": {
+      "type": "object",
+      "description": "Storage backend of the cache. The available options depend on `type`.",
+      "properties": {
+        "type": {
+          "enum": ["file", "sqlite", "mbtiles", "geopackage", "couchdb", "s3", "redis", "compact", "azureblob"],
+          "description": "Cache backend type.",
+          "default": "file"
+        }
+      },
+      "required": ["type"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "file"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/cache_file"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "sqlite"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/cache_sqlite"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "mbtiles"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/cache_mbtiles"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "geopackage"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/cache_geopackage"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "couchdb"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/cache_couchdb"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "s3"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/cache_s3"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "redis"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/cache_redis"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "compact"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/cache_compact"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "azureblob"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/cache_azureblob"
+          }
+        }
+      ]
+    },
+    "cache_file": {
+      "type": "object",
+      "description": "Store tiles as files (default).",
+      "properties": {
+        "type": {
+          "const": "file",
+          "description": "Store tiles as files (default)."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage",
+          "description": "Limit the cache to this coverage."
+        },
+        "directory_permissions": {
+          "type": "string",
+          "description": "Permissions for new directories (octal), e.g. 775."
+        },
+        "file_permissions": {
+          "type": "string",
+          "description": "Permissions for new files (octal), e.g. 664."
+        },
+        "directory_layout": {
+          "enum": ["tc", "mp", "tms", "reverse_tms", "quadkey", "arcgis"],
+          "description": "Directory layout of the tiles.",
+          "default": "tc"
+        },
+        "use_grid_names": {
+          "type": "boolean",
+          "description": "Use grid names instead of SRS codes in the directory names."
+        },
+        "directory": {
+          "type": "string",
+          "description": "Store the tiles directly in this directory."
+        },
+        "tile_lock_dir": {
+          "type": "string",
+          "description": "Directory for tile lock files."
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "cache_sqlite": {
+      "type": "object",
+      "description": "Store tiles in one SQLite (MBTiles-like) file per level.",
+      "properties": {
+        "type": {
+          "const": "sqlite",
+          "description": "Store tiles in one SQLite (MBTiles-like) file per level."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage",
+          "description": "Limit the cache to this coverage."
+        },
+        "directory_permissions": {
+          "type": "string",
+          "description": "Permissions for new directories (octal), e.g. 775."
+        },
+        "file_permissions": {
+          "type": "string",
+          "description": "Permissions for new files (octal), e.g. 664."
+        },
+        "directory": {
+          "type": "string",
+          "description": "Directory for the SQLite files."
+        },
+        "sqlite_timeout": {
+          "type": "number",
+          "description": "Timeout in seconds for SQLite locks.",
+          "default": 30
+        },
+        "sqlite_wal": {
+          "type": "boolean",
+          "description": "Use SQLite write-ahead logging."
+        },
+        "tile_lock_dir": {
+          "type": "string",
+          "description": "Directory for tile lock files."
+        },
+        "ttl": {
+          "type": "integer",
+          "description": "Time-to-live of tiles in seconds (0 = forever).",
+          "default": 0
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "cache_mbtiles": {
+      "type": "object",
+      "description": "Store tiles in a single MBTiles file.",
+      "properties": {
+        "type": {
+          "const": "mbtiles",
+          "description": "Store tiles in a single MBTiles file."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage",
+          "description": "Limit the cache to this coverage."
+        },
+        "directory_permissions": {
+          "type": "string",
+          "description": "Permissions for new directories (octal), e.g. 775."
+        },
+        "file_permissions": {
+          "type": "string",
+          "description": "Permissions for new files (octal), e.g. 664."
+        },
+        "filename": {
+          "type": "string",
+          "description": "Path of the MBTiles file."
+        },
+        "directory": {
+          "type": "string",
+          "description": "Directory for the MBTiles file."
+        },
+        "sqlite_timeout": {
+          "type": "number",
+          "description": "Timeout in seconds for SQLite locks.",
+          "default": 30
+        },
+        "sqlite_wal": {
+          "type": "boolean",
+          "description": "Use SQLite write-ahead logging."
+        },
+        "tile_lock_dir": {
+          "type": "string",
+          "description": "Directory for tile lock files."
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "cache_geopackage": {
+      "type": "object",
+      "description": "Store tiles in a GeoPackage.",
+      "properties": {
+        "type": {
+          "const": "geopackage",
+          "description": "Store tiles in a GeoPackage."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage",
+          "description": "Limit the cache to this coverage."
+        },
+        "directory_permissions": {
+          "type": "string",
+          "description": "Permissions for new directories (octal), e.g. 775."
+        },
+        "file_permissions": {
+          "type": "string",
+          "description": "Permissions for new files (octal), e.g. 664."
+        },
+        "filename": {
+          "type": "string",
+          "description": "Path of the GeoPackage file."
+        },
+        "directory": {
+          "type": "string",
+          "description": "Directory for the GeoPackage file(s)."
+        },
+        "tile_lock_dir": {
+          "type": "string",
+          "description": "Directory for tile lock files."
+        },
+        "table_name": {
+          "type": "string",
+          "description": "Name of the tile table."
+        },
+        "levels": {
+          "type": "boolean",
+          "description": "Store each level in a separate GeoPackage.",
+          "default": false
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "cache_couchdb": {
+      "type": "object",
+      "description": "Store tiles in CouchDB.",
+      "properties": {
+        "type": {
+          "const": "couchdb",
+          "description": "Store tiles in CouchDB."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage",
+          "description": "Limit the cache to this coverage."
+        },
+        "url": {
+          "type": "string",
+          "description": "URL of the CouchDB server.",
+          "default": "http://127.0.0.1:5984"
+        },
+        "db_name": {
+          "type": "string",
+          "description": "Name of the database."
+        },
+        "tile_metadata": {
+          "type": "object",
+          "description": "Metadata stored with each tile. Values may contain placeholders like {{timestamp}}, {{x}}, {{y}}, {{z}}, {{utc_iso}}, {{tile_centroid}}."
+        },
+        "tile_id": {
+          "type": "string",
+          "description": "Template for the document id of the tiles."
+        },
+        "tile_lock_dir": {
+          "type": "string",
+          "description": "Directory for tile lock files."
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "cache_s3": {
+      "type": "object",
+      "description": "Store tiles in AWS S3 or a compatible object store.",
+      "properties": {
+        "type": {
+          "const": "s3",
+          "description": "Store tiles in AWS S3 or a compatible object store."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage",
+          "description": "Limit the cache to this coverage."
+        },
+        "bucket_name": {
+          "type": "string",
+          "description": "Name of the bucket."
+        },
+        "directory_layout": {
+          "enum": ["tc", "mp", "tms", "reverse_tms", "quadkey", "arcgis"],
+          "description": "Directory layout of the tiles.",
+          "default": "tms"
+        },
+        "directory": {
+          "type": "string",
+          "description": "Base directory (key prefix) in the bucket."
+        },
+        "profile_name": {
+          "type": "string",
+          "description": "AWS profile name."
+        },
+        "region_name": {
+          "type": "string",
+          "description": "AWS region."
+        },
+        "endpoint_url": {
+          "type": "string",
+          "description": "Endpoint URL for S3 compatible stores."
+        },
+        "access_control_list": {
+          "type": "string",
+          "description": "Canned ACL for new tiles.",
+          "examples": ["private", "public-read"]
+        },
+        "tile_lock_dir": {
+          "type": "string",
+          "description": "Directory for tile lock files."
+        },
+        "use_http_get": {
+          "type": "boolean",
+          "description": "Read tiles with plain HTTP GET requests."
+        },
+        "include_grid_name": {
+          "type": "boolean",
+          "description": "Include the grid name in the tile path."
+        },
+        "username": {
+          "type": "string",
+          "description": "Username."
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "cache_redis": {
+      "type": "object",
+      "description": "Store tiles in Redis.",
+      "properties": {
+        "type": {
+          "const": "redis",
+          "description": "Store tiles in Redis."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage",
+          "description": "Limit the cache to this coverage."
+        },
+        "host": {
+          "type": "string",
+          "description": "Redis host.",
+          "default": "127.0.0.1"
+        },
+        "port": {
+          "type": "integer",
+          "description": "Redis port.",
+          "default": 6379
+        },
+        "password": {
+          "type": "string",
+          "description": "Redis password."
+        },
+        "username": {
+          "type": "string",
+          "description": "Redis username."
+        },
+        "db": {
+          "type": "integer",
+          "description": "Redis database number.",
+          "default": 0
+        },
+        "prefix": {
+          "type": "string",
+          "description": "Prefix for the keys."
+        },
+        "default_ttl": {
+          "type": "integer",
+          "description": "Time-to-live of tiles in seconds.",
+          "default": 3600
+        },
+        "ssl_certfile": {
+          "type": "string",
+          "description": "Client certificate file."
+        },
+        "ssl_keyfile": {
+          "type": "string",
+          "description": "Client key file."
+        },
+        "ssl_ca_certs": {
+          "type": "string",
+          "description": "File with trusted CA certificates."
+        },
+        "tile_lock_dir": {
+          "type": "string",
+          "description": "Directory for tile lock files."
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "cache_compact": {
+      "type": "object",
+      "description": "Store tiles in ArcGIS compact cache bundles.",
+      "properties": {
+        "type": {
+          "const": "compact",
+          "description": "Store tiles in ArcGIS compact cache bundles."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage",
+          "description": "Limit the cache to this coverage."
+        },
+        "directory_permissions": {
+          "type": "string",
+          "description": "Permissions for new directories (octal), e.g. 775."
+        },
+        "file_permissions": {
+          "type": "string",
+          "description": "Permissions for new files (octal), e.g. 664."
+        },
+        "directory": {
+          "type": "string",
+          "description": "Directory of the compact cache."
+        },
+        "version": {
+          "enum": [1, 2],
+          "description": "Version of the compact cache format."
+        },
+        "tile_lock_dir": {
+          "type": "string",
+          "description": "Directory for tile lock files."
+        }
+      },
+      "required": ["type", "version"],
+      "additionalProperties": false
+    },
+    "cache_azureblob": {
+      "type": "object",
+      "description": "Store tiles in Azure Blob Storage.",
+      "properties": {
+        "type": {
+          "const": "azureblob",
+          "description": "Store tiles in Azure Blob Storage."
+        },
+        "coverage": {
+          "$ref": "#/$defs/coverage",
+          "description": "Limit the cache to this coverage."
+        },
+        "connection_string": {
+          "type": "string",
+          "description": "Azure connection string."
+        },
+        "container_name": {
+          "type": "string",
+          "description": "Name of the container."
+        },
+        "directory_layout": {
+          "enum": ["tc", "mp", "tms", "reverse_tms", "quadkey", "arcgis"],
+          "description": "Directory layout of the tiles.",
+          "default": "tms"
+        },
+        "directory": {
+          "type": "string",
+          "description": "Base directory in the container."
+        },
+        "tile_lock_dir": {
+          "type": "string",
+          "description": "Directory for tile lock files."
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "bandSource": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "type": ["string", "integer"],
+          "description": "Name of the source or cache."
+        },
+        "band": {
+          "type": "integer",
+          "description": "Band index (starting at 0).",
+          "minimum": 0
+        },
+        "factor": {
+          "type": "number",
+          "description": "Factor for the band values."
+        }
+      },
+      "required": ["source", "band"],
+      "additionalProperties": false
+    },
+    "grid": {
+      "type": "object",
+      "description": "Tile grid.",
+      "properties": {
+        "base": {
+          "type": "string",
+          "description": "Inherit all options from this grid.",
+          "examples": ["GLOBAL_WEBMERCATOR", "GLOBAL_MERCATOR", "GLOBAL_GEODETIC"]
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the grid."
+        },
+        "srs": {
+          "type": "string",
+          "description": "SRS of the grid.",
+          "examples": ["EPSG:3857", "EPSG:4326", "EPSG:25832"]
+        },
+        "bbox": {
+          "$ref": "#/$defs/bbox",
+          "description": "Extent of the grid."
+        },
+        "bbox_srs": {
+          "type": "string",
+          "description": "SRS of the bbox (default: srs of the grid)."
+        },
+        "num_levels": {
+          "type": "integer",
+          "description": "Number of levels."
+        },
+        "res": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Explicit list of resolutions (units per pixel)."
+        },
+        "res_factor": {
+          "description": "Factor between resolutions of consecutive levels.",
+          "type": ["number", "string"],
+          "pattern": "^sqrt2$",
+          "examples": [2, "sqrt2"],
+          "default": 2
+        },
+        "max_res": {
+          "type": "number",
+          "description": "Resolution of the first level."
+        },
+        "min_res": {
+          "type": "number",
+          "description": "Resolution of the last level."
+        },
+        "stretch_factor": {
+          "type": "number",
+          "description": "Allowed stretching of tiles.",
+          "default": 1.15
+        },
+        "max_shrink_factor": {
+          "type": "number",
+          "description": "Allowed shrinking of tiles.",
+          "default": 4.0
+        },
+        "align_resolutions_with": {
+          "type": "string",
+          "description": "Use the resolutions of this grid."
+        },
+        "origin": {
+          "enum": ["ll", "sw", "ul", "nw", "LL", "SW", "UL", "NW"],
+          "description": "Origin of the tiles: ll/sw = lower left, ul/nw = upper left."
+        },
+        "tile_size": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Tile size in pixel [width, height]."
+        },
+        "threshold_res": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "Resolutions at which to switch levels."
+        }
+      },
+      "additionalProperties": false
+    },
+    "layer": {
+      "type": "object",
+      "description": "Published layer.",
+      "properties": {
+        "max_scale": {
+          "type": "number",
+          "description": "Maximum scale denominator."
+        },
+        "min_scale": {
+          "type": "number",
+          "description": "Minimum scale denominator."
+        },
+        "max_res": {
+          "type": "number",
+          "description": "Maximum resolution (in units per pixel)."
+        },
+        "min_res": {
+          "type": "number",
+          "description": "Minimum resolution (in units per pixel)."
+        },
+        "name": {
+          "type": ["string", "integer"],
+          "description": "Name of the layer (used in requests)."
+        },
+        "title": {
+          "type": "string",
+          "description": "Human readable title."
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": ["string", "integer"]
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Caches or sources of the layer (sources can be tagged: source:layer1,layer2)."
+        },
+        "tile_sources": {
+          "type": "array",
+          "items": {
+            "type": ["string", "integer"]
+          },
+          "uniqueItems": true,
+          "description": "Caches for tile services (default: sources). Empty list disables tile services."
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/layer"
+          },
+          "description": "Child layers."
+        },
+        "legendurl": {
+          "type": "string",
+          "description": "URL or file:// path of a static legend image."
+        },
+        "wmts_rest_legendurl": {
+          "type": "string",
+          "description": "Static legend URL for the WMTS RESTful capabilities."
+        },
+        "wmts_kvp_legendurl": {
+          "type": "string",
+          "description": "Static legend URL for the WMTS KVP capabilities."
+        },
+        "md": {
+          "$ref": "#/$defs/layerMd"
+        },
+        "dimensions": {
+          "type": "object",
+          "description": "Dimensions of the layer (e.g. time, elevation).",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": ["string", "number"]
+                },
+                "minItems": 1,
+                "description": "Values of the dimension."
+              },
+              "default": {
+                "type": ["string", "number"],
+                "description": "Default value (default: last value)."
+              }
+            },
+            "required": ["values"],
+            "additionalProperties": false
+          }
+        },
+        "nominal_res": {
+          "type": "number",
+          "description": "Nominal resolution of the layer."
+        },
+        "nominal_scale": {
+          "type": "number",
+          "description": "Nominal scale of the layer."
+        }
+      },
+      "required": ["title"],
       "additionalProperties": false,
       "anyOf": [
         {
@@ -399,641 +2699,950 @@
         {
           "required": ["tile_sources"]
         }
-      ],
+      ]
+    },
+    "legacyLayer": {
+      "type": "object",
+      "description": "Published layer (legacy dict form).",
       "properties": {
-        "name": {
-          "description": "The addressable name of the layer",
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "integer"
-            }
-          ]
-        },
-        "title": {
-          "description": "The title of the layer",
-          "type": "string"
-        },
-        "sources": {
-          "description": "Associated sources for the layer",
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
-          "items": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "integer"
-              }
-            ]
-          }
-        },
-        "layers": {
-          "description": "Child layers of the layer",
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
-          "item": {
-            "$ref": "#/$defs/layer"
-          }
-        },
-        "tile_sources": {
-          "description": "Associated tile sources for the layer",
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
-          "items": {
-            "type": "string"
-          }
-        },
-        "min_res": {
-          "description": "Minimum resolution",
-          "type": "number"
-        },
-        "max_res": {
-          "description": "Maximum resolution",
-          "type": "number"
+        "max_scale": {
+          "type": "number",
+          "description": "Maximum scale denominator."
         },
         "min_scale": {
-          "description": "Minimum scale",
-          "type": "number"
+          "type": "number",
+          "description": "Minimum scale denominator."
         },
-        "max_scale": {
-          "description": "Maximum scale",
-          "type": "number"
+        "max_res": {
+          "type": "number",
+          "description": "Maximum resolution (in units per pixel)."
         },
-        "nominal_scale": {
-          "description": "Nominal scale",
-          "type": "number"
+        "min_res": {
+          "type": "number",
+          "description": "Minimum resolution (in units per pixel)."
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": ["string", "integer"]
+          },
+          "description": "Caches or sources of the layer."
+        },
+        "title": {
+          "type": "string",
+          "description": "Human readable title."
         },
         "legendurl": {
-          "description": "URL to an image used as a legend for this layer",
-          "type": "string"
-        },
-        "wmts_rest_legendurl": {
-          "description": "A static legendurl for the wmts rest capabilites",
-          "type": "string"
-        },
-        "wmts_kvp_legendurl": {
-          "description": "A static legendurl for the wmts kvp capabilites",
-          "type": "string"
+          "type": "string",
+          "description": "URL of a static legend image."
         },
         "md": {
-          "title": "md",
-          "description": "Additional metadata for this layer",
-          "type": "object"
-        },
-        "dimensions": {
-          "title": "dimensions",
-          "description": "Configure dimensions for the layer",
-          "type": "object",
-          "additionalProperties": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "values": {
-                "type": "array",
-                "minItems": 1,
-                "item": {
-                  "oneOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "number"
-                    }
-                  ]
-                }
-              },
-              "default": {
-                "oneOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ]
-              }
-            }
-          }
+          "$ref": "#/$defs/layerMd"
         }
-      }
+      },
+      "required": ["title"],
+      "additionalProperties": false
     },
-
-    "cache": {
-      "title": "cache",
+    "layerMd": {
       "type": "object",
-      "additionalProperties": false,
+      "description": "Layer metadata for the capabilities. Plugins may add further keys.",
       "properties": {
-        "sources": {
-          "description": "Sources of the cache",
-          "oneOf": [
-            {
-              "type": "string"
+        "abstract": {
+          "type": "string",
+          "description": "Abstract."
+        },
+        "keyword_list": {
+          "$ref": "#/$defs/keywordList"
+        },
+        "attribution": {
+          "type": "object",
+          "description": "Attribution.",
+          "properties": {
+            "title": {
+              "type": "string",
+              "description": "Attribution title."
             },
-            {
-              "type": "integer"
+            "url": {
+              "type": "string",
+              "description": "Attribution URL."
             },
-            {
-              "type": "array",
-              "items": {
-                "oneOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "integer"
-                  }
-                ]
-              }
-            },
-            {
-              "title": "sources",
+            "logo": {
               "type": "object",
-              "description": "Band merging config",
+              "description": "Attribution logo.",
               "properties": {
-                "r": {
-                  "$ref": "#/$defs/bandMerge"
+                "url": {
+                  "type": "string",
+                  "description": "Logo URL."
                 },
-                "g": {
-                  "$ref": "#/$defs/bandMerge"
+                "width": {
+                  "type": "integer",
+                  "description": "Width."
                 },
-                "b": {
-                  "$ref": "#/$defs/bandMerge"
+                "height": {
+                  "type": "integer",
+                  "description": "Height."
                 },
-                "l": {
-                  "$ref": "#/$defs/bandMerge"
+                "format": {
+                  "type": "string",
+                  "description": "MIME type."
                 }
               },
               "additionalProperties": false
             }
-          ]
-        },
-        "format": {
-          "description": "Internal image format",
-          "type": "string"
-        },
-        "request_format": {
-          "description": "Image format used in request",
-          "type": "string"
-        },
-        "link_single_color_images": {
-          "description": "How to store single color images",
-          "oneOf": [
-            {
-              "const": true
-            },
-            {
-              "const": "symlink"
-            },
-            {
-              "const": "hardlink"
-            }
-          ]
-        },
-        "minimize_meta_requests": {
-          "description": "Only issue a single request to the source",
-          "type": "boolean"
-        },
-        "watermark": {
-          "title": "watermark",
-          "description": "Watermark for cached tiles",
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["text"],
-          "properties": {
-            "text": {
-              "type": "string"
-            },
-            "opacity": {
-              "type": "number"
-            },
-            "font_size": {
-              "type": "number"
-            },
-            "color": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "array",
-                  "minItems": 3,
-                  "maxItems": 3,
-                  "item": {
-                    "type": "integer"
-                  }
-                }
-              ]
-            },
-            "spacing": {
-              "const": "wide"
-            }
-          }
-        },
-        "grids": {
-          "description": "Grids used for storing by the cache",
-          "type": "array",
-          "item": {
-            "type": "string"
-          }
-        },
-        "meta_size": {
-          "$ref": "#/$defs/metaSize"
-        },
-        "meta_buffer": {
-          "$ref": "#/$defs/metaBuffer"
-        },
-        "bulk_meta_tiles": {
-          "description": "Enables bulk loading of meta tiles",
-          "type": "boolean"
-        },
-        "image": {
-          "title": "image",
-          "description": "Image options",
-          "type": "object"
-        },
-        "use_direct_from_level": {
-          "description": "Requests below this level will not be stored",
-          "type": "integer"
-        },
-        "use_direct_from_res": {
-          "description": "Requests below this resolution will not be stored",
-          "type": "number"
-        },
-        "upscale_tiles": {
-          "description": "Upscale tiles by this many zoom levels if not available in cache",
-          "type": "integer"
-        },
-        "downscale_tiles": {
-          "description": "Downscale tiles by this many zoom levels if not available in cache",
-          "type": "integer"
-        },
-        "cache_rescaled_tiles": {
-          "description": "Cache rescaled tiles",
-          "type": "boolean"
-        },
-        "refresh_before": {
-          "title": "refresh_before",
-          "description": "Refresh tiles if requested before this time",
-          "type": "object"
-        },
-        "disable_storage": {
-          "description": "Do not use cache, get everything from source",
-          "type": "boolean"
-        },
-        "cache_dir": {
-          "description": "Directory to store data for this cache",
-          "type": "string"
-        },
-        "cache": {
-          "title": "cache",
-          "description": "Configure type of the cache"
-        }
-      },
-      "required": ["sources"]
-    },
-
-    "metaSize": {
-      "description": "Size of meta tile in tiles",
-      "type": "array",
-      "minItems": 2,
-      "maxItems": 2,
-      "item": {
-        "type": "integer"
-      }
-    },
-
-    "metaBuffer": {
-      "description": "Buffer around each meta tile",
-      "type": "integer"
-    },
-
-    "source": {
-      "title": "source",
-      "type": "object",
-      "properties": {
-        "type": {
-          "type": "string"
-        },
-        "layers": {},
-        "req": {
-          "title": "req",
-          "type": "object",
-          "properties": {
-            "layers": {}
-          }
-        }
-      },
-      "required": ["type"],
-
-      "if": {
-        "properties": {
-          "type": {
-            "const": "wms"
-          }
-        }
-      },
-      "then": {
-        "$ref": "#/$defs/source-wms"
-      }
-    },
-
-    "source-wms": {
-      "title": "source",
-      "type": "object",
-      "anyOf": [
-        {
-          "required": ["layers"]
-        },
-        {
-          "properties": {
-            "req": {
-              "title": "req",
-              "type": "object"
-            },
-            "wms_opts": {
-              "title": "wms_opts",
-              "type": "object",
-              "properties": {
-                "featureinfo": {
-                  "type": "boolean"
-                },
-                "query_layers": {
-                  "type": "string"
-                }
-              }
-            }
-          },          
-          "required": ["req"]
-        }
-      ]
-    },
-
-    "metadata": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "title": {
-          "type": "string"
-        },
-        "abstract": {
-          "type": "string"
-        },
-        "online_resource": {
-          "type": "string"
-        },
-        "contact": {
-          "title": "contact",
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "person": {
-              "type": "string"
-            },
-            "position": {
-              "type": "string"
-            },
-            "organization": {
-              "type": "string"
-            },
-            "address": {
-              "type": "string"
-            },
-            "city": {
-              "type": "string"
-            },
-            "postcode": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "state": {
-              "type": "string"
-            },
-            "country": {
-              "type": "string"
-            },
-            "phone": {
-              "type": "string"
-            },
-            "fax": {
-              "type": "string"
-            },
-            "email": {
-              "type": "string"
-            }
-          }
-        },
-        "access_constraints": {
-          "type": "string"
-        },
-        "fees": {
-          "type": "string"
-        },
-        "keyword_list": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "keywords"
-            ],
-            "properties": {
-              "vocabulary": {
-                "type": "string"
-              },
-              "keywords": {
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                  "type": "string"
-                }
-              }
-            }
-          }
-        },
-        "metadata": {
-          "type": "array",
-          "minItems": 1,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "url": {
-                "type": "string"
-              },
-              "type": {
-                "type": "string"
-              },
-              "format": {
-                "type": "string"
-              }
-            },
-            "required": ["url", "type", "format"]
-          }
-        }
-      }
-    },
-
-    "bandMerge": {
-      "description": "Band merging configs",
-      "type": "array",
-      "minItems": 1,
-      "items": {
-        "title": "sources",
-        "type": "object",
-        "properties": {
-          "source": {
-            "oneOf": [
-              {
-                "description": "A source name",
-                "type": "string"
-              },
-              {
-                "description": "A source name",
-                "type": "integer"
-              },
-              {
-                "description": "An array of source names",
-                "type": "array",
-                "minItems": 1,
-                "items": {
-                  "oneOf": [
-                    {
-                      "type": "string"
-                    },
-                    {
-                      "type": "integer"
-                    }
-                  ]
-                }
-              }
-            ]
-          },
-          "band": {
-            "description": "The band index starting from 0",
-            "type": "integer"
           },
           "additionalProperties": false
         },
-        "required": ["source", "band"]
+        "identifier": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "Authority URL."
+              },
+              "name": {
+                "type": "string",
+                "description": "Authority name."
+              },
+              "value": {
+                "type": "string",
+                "description": "Identifier."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Identifiers."
+        },
+        "metadata": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "URL."
+              },
+              "type": {
+                "type": "string",
+                "description": "Type, e.g. ISO19115:2003."
+              },
+              "format": {
+                "type": "string",
+                "description": "MIME type."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Metadata URLs."
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "URL."
+              },
+              "format": {
+                "type": "string",
+                "description": "MIME type."
+              },
+              "type": {
+                "type": "string",
+                "description": "Type."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Data URLs."
+        },
+        "feature_list": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "URL."
+              },
+              "format": {
+                "type": "string",
+                "description": "MIME type."
+              },
+              "type": {
+                "type": "string",
+                "description": "Type."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Feature list URLs."
+        }
       }
     },
-
-    "ogcapi_metadata": {
+    "keywordList": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "vocabulary": {
+            "type": "string",
+            "description": "Vocabulary of the keywords."
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Keywords."
+          }
+        },
+        "additionalProperties": false
+      },
+      "description": "Keywords, optionally grouped by vocabulary."
+    },
+    "contact": {
+      "type": ["object", "null"],
+      "description": "Contact information.",
+      "properties": {
+        "person": {
+          "type": ["string", "number", "null"],
+          "description": "Contact person."
+        },
+        "position": {
+          "type": ["string", "number", "null"],
+          "description": "Position of the contact person."
+        },
+        "organization": {
+          "type": ["string", "number", "null"],
+          "description": "Organization."
+        },
+        "address_type": {
+          "type": ["string", "number", "null"],
+          "description": "Address type (default: postal)."
+        },
+        "address": {
+          "type": ["string", "number", "null"],
+          "description": "Street address."
+        },
+        "city": {
+          "type": ["string", "number", "null"],
+          "description": "City."
+        },
+        "postcode": {
+          "type": ["string", "number", "null"],
+          "description": "Postal code."
+        },
+        "state": {
+          "type": ["string", "number", "null"],
+          "description": "State or province."
+        },
+        "country": {
+          "type": ["string", "number", "null"],
+          "description": "Country."
+        },
+        "phone": {
+          "type": ["string", "number", "null"],
+          "description": "Phone number."
+        },
+        "fax": {
+          "type": ["string", "number", "null"],
+          "description": "Fax number."
+        },
+        "email": {
+          "type": ["string", "number", "null"],
+          "description": "E-mail address."
+        }
+      }
+    },
+    "serviceMd": {
       "type": "object",
-      "additionalProperties": false,
+      "description": "Service metadata.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Title of the service."
+        },
+        "abstract": {
+          "type": "string",
+          "description": "Abstract of the service."
+        },
+        "online_resource": {
+          "type": "string",
+          "description": "Online resource URL of the service."
+        },
+        "contact": {
+          "$ref": "#/$defs/contact"
+        },
+        "fees": {
+          "type": "string",
+          "description": "Fees.",
+          "default": "none"
+        },
+        "access_constraints": {
+          "type": "string",
+          "description": "Access constraints.",
+          "default": "none"
+        },
+        "keyword_list": {
+          "$ref": "#/$defs/keywordList"
+        }
+      },
+      "additionalProperties": false
+    },
+    "inspireMd": {
+      "type": "object",
+      "description": "INSPIRE view service metadata.",
+      "properties": {
+        "type": {
+          "enum": ["linked", "embedded"],
+          "description": "Linked or embedded INSPIRE metadata."
+        }
+      },
+      "required": ["type"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "linked"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/inspireLinked"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "embedded"
+              }
+            },
+            "required": ["type"]
+          },
+          "then": {
+            "$ref": "#/$defs/inspireEmbedded"
+          }
+        }
+      ]
+    },
+    "inspireLinked": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "linked"
+        },
+        "metadata_url": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "URL."
+            },
+            "media_type": {
+              "type": "string",
+              "description": "Media type."
+            }
+          },
+          "required": ["url", "media_type"],
+          "additionalProperties": false
+        },
+        "languages": {
+          "type": "object",
+          "description": "Languages.",
+          "properties": {
+            "default": {
+              "type": "string",
+              "description": "Default language (ISO 639-2/B, e.g. eng)."
+            }
+          },
+          "required": ["default"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "metadata_url", "languages"],
+      "additionalProperties": false
+    },
+    "inspireEmbedded": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "embedded"
+        },
+        "resource_locators": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "description": "URL."
+              },
+              "media_type": {
+                "type": "string",
+                "description": "Media type."
+              }
+            },
+            "required": ["url", "media_type"],
+            "additionalProperties": false
+          },
+          "description": "Resource locators."
+        },
+        "temporal_reference": {
+          "type": "object",
+          "description": "Temporal reference.",
+          "properties": {
+            "date_of_publication": {
+              "description": "Date (YYYY-MM-DD). Unquoted YAML dates are accepted."
+            },
+            "date_of_creation": {
+              "description": "Date (YYYY-MM-DD). Unquoted YAML dates are accepted."
+            },
+            "date_of_last_revision": {
+              "description": "Date (YYYY-MM-DD). Unquoted YAML dates are accepted."
+            }
+          },
+          "additionalProperties": false
+        },
+        "conformities": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date_of_publication": {
+                "description": "Date (YYYY-MM-DD). Unquoted YAML dates are accepted."
+              },
+              "date_of_creation": {
+                "description": "Date (YYYY-MM-DD). Unquoted YAML dates are accepted."
+              },
+              "date_of_last_revision": {
+                "description": "Date (YYYY-MM-DD). Unquoted YAML dates are accepted."
+              },
+              "title": {
+                "type": "string",
+                "description": "Title of the specification."
+              },
+              "uris": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "URIs."
+              },
+              "resource_locators": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "description": "URL."
+                    },
+                    "media_type": {
+                      "type": "string",
+                      "description": "Media type."
+                    }
+                  },
+                  "required": ["url", "media_type"],
+                  "additionalProperties": false
+                }
+              },
+              "degree": {
+                "type": "string",
+                "description": "Degree of conformity.",
+                "examples": ["conformant", "notConformant", "notEvaluated"]
+              }
+            },
+            "required": ["resource_locators", "degree"],
+            "additionalProperties": false
+          },
+          "description": "Conformities."
+        },
+        "metadata_points_of_contact": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "organisation_name": {
+                "type": "string",
+                "description": "Organisation name."
+              },
+              "email": {
+                "type": "string",
+                "description": "E-mail address."
+              }
+            },
+            "additionalProperties": false
+          },
+          "description": "Metadata points of contact."
+        },
+        "mandatory_keywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "examples": [
+            ["infoMapAccessService"]
+          ],
+          "description": "Mandatory keywords."
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date_of_publication": {
+                "description": "Date (YYYY-MM-DD). Unquoted YAML dates are accepted."
+              },
+              "date_of_creation": {
+                "description": "Date (YYYY-MM-DD). Unquoted YAML dates are accepted."
+              },
+              "date_of_last_revision": {
+                "description": "Date (YYYY-MM-DD). Unquoted YAML dates are accepted."
+              },
+              "title": {
+                "type": "string",
+                "description": "Title of the vocabulary."
+              },
+              "uris": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "URIs."
+              },
+              "resource_locators": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "url": {
+                      "type": "string",
+                      "description": "URL."
+                    },
+                    "media_type": {
+                      "type": "string",
+                      "description": "Media type."
+                    }
+                  },
+                  "required": ["url", "media_type"],
+                  "additionalProperties": false
+                }
+              },
+              "keyword_value": {
+                "type": "string",
+                "description": "Keyword."
+              }
+            },
+            "required": ["title", "keyword_value"],
+            "additionalProperties": false
+          },
+          "description": "Keywords."
+        },
+        "metadata_date": {
+          "description": "Date (YYYY-MM-DD). Unquoted YAML dates are accepted."
+        },
+        "metadata_url": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "description": "URL."
+            },
+            "media_type": {
+              "type": "string",
+              "description": "Media type."
+            }
+          },
+          "required": ["url", "media_type"],
+          "additionalProperties": false
+        },
+        "languages": {
+          "type": "object",
+          "description": "Languages.",
+          "properties": {
+            "default": {
+              "type": "string",
+              "description": "Default language (ISO 639-2/B, e.g. eng)."
+            }
+          },
+          "required": ["default"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["type", "resource_locators", "temporal_reference", "conformities", "metadata_points_of_contact", "mandatory_keywords", "metadata_date", "languages"],
+      "additionalProperties": false
+    },
+    "wmsService": {
+      "type": ["object", "null"],
+      "description": "WMS service.",
+      "properties": {
+        "srs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "SRS the WMS offers."
+        },
+        "bbox_srs": {
+          "type": "array",
+          "items": {
+            "type": ["string", "object"],
+            "description": "SRS code or SRS with explicit bbox.",
+            "properties": {
+              "srs": {
+                "type": "string",
+                "description": "SRS."
+              },
+              "bbox": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 4,
+                "maxItems": 4,
+                "description": "Bounding box."
+              }
+            },
+            "required": ["srs", "bbox"],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "description": "SRS for which bounding boxes are listed in the capabilities."
+        },
+        "image_formats": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "examples": [
+            ["image/png", "image/jpeg"]
+          ],
+          "description": "Image formats the WMS offers."
+        },
+        "attribution": {
+          "type": "object",
+          "description": "Attribution added to all images.",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "Attribution text."
+            }
+          },
+          "additionalProperties": false
+        },
+        "featureinfo_types": {
+          "type": "array",
+          "items": {
+            "enum": ["text", "html", "xml", "json"],
+            "description": "Feature info type."
+          },
+          "minItems": 1,
+          "description": "Feature info types the WMS offers."
+        },
+        "featureinfo_xslt": {
+          "type": "object",
+          "description": "XSLT files to transform feature info, per type.",
+          "propertyNames": {
+            "enum": ["text", "html", "xml", "json"]
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "on_source_errors": {
+          "enum": ["notify", "raise"],
+          "description": "Behaviour when a source fails: notify (add error text to the image) or raise (return an exception).",
+          "default": "notify"
+        },
+        "max_output_pixels": {
+          "description": "Maximum size of a requested image in pixel (number or [width, height]).",
+          "type": ["number", "array"],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "strict": {
+          "type": "boolean",
+          "description": "Require all mandatory request parameters.",
+          "default": false
+        },
+        "md": {
+          "$ref": "#/$defs/serviceMd"
+        },
+        "inspire_md": {
+          "$ref": "#/$defs/inspireMd"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "enum": ["1.0.0", "1.1.0", "1.1.1", "1.3.0"],
+            "description": "WMS version."
+          },
+          "minItems": 1,
+          "description": "WMS versions the service supports."
+        },
+        "concurrent_layer_renderer": {
+          "type": "integer",
+          "description": "Number of layers rendered in parallel.",
+          "default": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "wmtsService": {
+      "type": ["object", "null"],
+      "description": "WMTS service.",
+      "properties": {
+        "kvp": {
+          "type": "boolean",
+          "description": "Enable the KVP service (default: true if neither kvp nor restful is set)."
+        },
+        "restful": {
+          "type": "boolean",
+          "description": "Enable the RESTful service (default: true if neither kvp nor restful is set)."
+        },
+        "restful_template": {
+          "type": "string",
+          "description": "URL template for RESTful tile requests.",
+          "default": "/{Layer}/{TileMatrixSet}/{TileMatrix}/{TileCol}/{TileRow}.{Format}"
+        },
+        "restful_featureinfo_template": {
+          "type": "string",
+          "description": "URL template for RESTful feature info requests.",
+          "default": "/{Layer}/{TileMatrixSet}/{TileMatrix}/{TileCol}/{TileRow}/{I}/{J}.{InfoFormat}"
+        },
+        "md": {
+          "$ref": "#/$defs/serviceMd"
+        },
+        "featureinfo_formats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "mimetype": {
+                "type": "string",
+                "description": "MIME type."
+              },
+              "suffix": {
+                "type": "string",
+                "description": "File suffix for RESTful requests."
+              }
+            },
+            "required": ["mimetype", "suffix"],
+            "additionalProperties": false
+          },
+          "description": "Feature info formats."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ogcapiService": {
+      "type": ["object", "null"],
+      "description": "OGC API Maps and Tiles service.",
+      "properties": {
+        "enable_tiles": {
+          "type": "boolean",
+          "description": "Enable the OGC API Tiles service.",
+          "default": true
+        },
+        "enable_maps": {
+          "type": "boolean",
+          "description": "Enable the OGC API Maps service.",
+          "default": true
+        },
+        "map_srs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "default": ["EPSG:4326", "EPSG:3857"],
+          "description": "SRS the OGC API Maps service supports."
+        },
+        "attribution": {
+          "type": "object",
+          "description": "Attribution added to all images.",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "Attribution text."
+            }
+          },
+          "additionalProperties": false
+        },
+        "on_source_errors": {
+          "enum": ["notify", "raise"],
+          "description": "Behaviour when a source fails: notify (add error text to the image) or raise (return an exception).",
+          "default": "notify"
+        },
+        "max_output_pixels": {
+          "description": "Maximum size of a requested image in pixel (number or [width, height]).",
+          "type": ["number", "array"],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "image_formats": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": ["image/png", "image/jpeg"],
+          "description": "Image formats the service offers."
+        },
+        "concurrent_layer_renderer": {
+          "type": "integer",
+          "description": "Number of layers rendered in parallel.",
+          "default": 1
+        },
+        "md": {
+          "$ref": "#/$defs/ogcapiMd"
+        },
+        "default_dataset_layers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "description": "Layers used for dataset-wide /map and /map/tiles requests. Without it those endpoints are disabled."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ogcapiMd": {
+      "type": "object",
+      "description": "OGC API metadata.",
       "properties": {
         "identification": {
           "type": "object",
-          "additionalProperties": false,
+          "description": "Identification.",
           "properties": {
-              "title": {
-                  "type": "string"
-              },
-              "description": {
-                  "type": "string"
-              },
-              "url": {
-                  "type": "string"
-              },
-              "terms_of_service": {
-                  "type": "string"
-              },
-              "keywords": {
-                  "type": "array",
-                  "minItems": 1,
-                  "items": {
-                    "type": "string"
-                  }
-              }
-           }
-        },
-        "provider": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-              "name": {
-                  "type": "string"
-              },
-              "url": {
-                  "type": "string"
-              }
-          }
-        },
-        "contact": {
-          "title": "contact",
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "name": {
-              "type": "string"
+            "title": {
+              "type": "string",
+              "description": "Title."
             },
-            "email": {
-              "type": "string"
-            },
-            "address": {
-              "type": "string"
-            },
-            "city": {
-              "type": "string"
-            },
-            "stateorprovince": {
-              "type": "string"
-            },
-            "postalcode": {
-              "oneOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "integer"
-                }
-              ]
-            },
-            "country": {
-              "type": "string"
-            },
-            "phone": {
-              "type": "string"
-            },
-            "fax": {
-              "type": "string"
+            "description": {
+              "type": "string",
+              "description": "Description."
             },
             "url": {
-              "type": "string"
+              "type": "string",
+              "description": "URL."
+            },
+            "terms_of_service": {
+              "type": "string",
+              "description": "Terms of service."
+            },
+            "keywords": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Keywords."
+            }
+          },
+          "additionalProperties": false
+        },
+        "contact": {
+          "type": "object",
+          "description": "Contact.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Name."
+            },
+            "email": {
+              "type": "string",
+              "description": "E-mail address."
+            },
+            "address": {
+              "type": "string",
+              "description": "Street address."
+            },
+            "city": {
+              "type": "string",
+              "description": "City."
+            },
+            "stateorprovince": {
+              "type": "string",
+              "description": "State or province."
+            },
+            "postalcode": {
+              "type": "string",
+              "description": "Postal code (quote numbers)."
+            },
+            "country": {
+              "type": "string",
+              "description": "Country."
+            },
+            "phone": {
+              "type": "string",
+              "description": "Phone number."
+            },
+            "fax": {
+              "type": "string",
+              "description": "Fax number."
+            },
+            "url": {
+              "type": "string",
+              "description": "URL."
+            },
+            "hours": {
+              "type": "string",
+              "description": "Hours of service."
             },
             "instructions": {
-              "type": "string"
+              "type": "string",
+              "description": "Contact instructions."
             }
-          }
+          },
+          "additionalProperties": false
         },
         "license": {
           "type": "object",
-          "additionalProperties": false,
+          "description": "License.",
           "properties": {
-              "name": {
-                  "type": "string"
-              },
-              "url": {
-                  "type": "string"
-              }
-          }
+            "name": {
+              "type": "string",
+              "description": "License name."
+            },
+            "url": {
+              "type": "string",
+              "description": "License URL."
+            }
+          },
+          "required": ["name"],
+          "additionalProperties": false
+        },
+        "provider": {
+          "type": "object",
+          "description": "Provider.",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Provider name."
+            },
+            "url": {
+              "type": "string",
+              "description": "Provider URL."
+            }
+          },
+          "additionalProperties": false
         }
-      }
+      },
+      "additionalProperties": false
     }
-
   }
 }

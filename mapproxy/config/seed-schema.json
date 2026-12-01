@@ -1,0 +1,295 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/mapproxy/mapproxy/master/mapproxy/config/seed-schema.json",
+  "title": "MapProxy Seed Configuration",
+  "description": "Seeding and cleanup configuration for mapproxy-seed (seed.yaml).",
+  "type": "object",
+  "properties": {
+    "coverages": {
+      "type": ["object", "null"],
+      "description": "Named coverages.",
+      "additionalProperties": {
+        "$ref": "#/$defs/coverage"
+      }
+    },
+    "seeds": {
+      "type": ["object", "null"],
+      "description": "Seeding tasks.",
+      "additionalProperties": {
+        "type": "object",
+        "description": "Seeding task.",
+        "properties": {
+          "caches": {
+            "type": "array",
+            "items": {
+              "type": ["string", "integer"]
+            },
+            "description": "Caches to process."
+          },
+          "grids": {
+            "type": "array",
+            "items": {
+              "type": ["string", "integer"]
+            },
+            "description": "Grids to process (default: all grids of the caches)."
+          },
+          "coverages": {
+            "type": "array",
+            "items": {
+              "type": ["string", "integer"]
+            },
+            "description": "Coverages (from the coverages section) to process."
+          },
+          "levels": {
+            "type": ["array", "object"],
+            "properties": {
+              "from": {
+                "type": "number",
+                "description": "First level."
+              },
+              "to": {
+                "type": "number",
+                "description": "Last level."
+              }
+            },
+            "additionalProperties": false,
+            "items": {
+              "type": "integer"
+            },
+            "description": "Levels to process, as list or {from, to}."
+          },
+          "resolutions": {
+            "type": ["array", "object"],
+            "properties": {
+              "from": {
+                "type": "number",
+                "description": "First resolution."
+              },
+              "to": {
+                "type": "number",
+                "description": "Last resolution."
+              }
+            },
+            "additionalProperties": false,
+            "items": {
+              "type": "number"
+            },
+            "description": "Resolutions to process, as list or {from, to}."
+          },
+          "refresh_before": {
+            "$ref": "#/$defs/timeSpec",
+            "description": "Recreate tiles older than this."
+          }
+        },
+        "required": ["caches"],
+        "additionalProperties": false
+      }
+    },
+    "cleanups": {
+      "type": ["object", "null"],
+      "description": "Cleanup tasks.",
+      "additionalProperties": {
+        "type": "object",
+        "description": "Cleanup task.",
+        "properties": {
+          "caches": {
+            "type": "array",
+            "items": {
+              "type": ["string", "integer"]
+            },
+            "description": "Caches to process."
+          },
+          "grids": {
+            "type": "array",
+            "items": {
+              "type": ["string", "integer"]
+            },
+            "description": "Grids to process (default: all grids of the caches)."
+          },
+          "coverages": {
+            "type": "array",
+            "items": {
+              "type": ["string", "integer"]
+            },
+            "description": "Coverages (from the coverages section) to process."
+          },
+          "levels": {
+            "type": ["array", "object"],
+            "properties": {
+              "from": {
+                "type": "number",
+                "description": "First level."
+              },
+              "to": {
+                "type": "number",
+                "description": "Last level."
+              }
+            },
+            "additionalProperties": false,
+            "items": {
+              "type": "integer"
+            },
+            "description": "Levels to process, as list or {from, to}."
+          },
+          "resolutions": {
+            "type": ["array", "object"],
+            "properties": {
+              "from": {
+                "type": "number",
+                "description": "First resolution."
+              },
+              "to": {
+                "type": "number",
+                "description": "Last resolution."
+              }
+            },
+            "additionalProperties": false,
+            "items": {
+              "type": "number"
+            },
+            "description": "Resolutions to process, as list or {from, to}."
+          },
+          "remove_before": {
+            "$ref": "#/$defs/timeSpec",
+            "description": "Remove tiles older than this."
+          },
+          "remove_all": {
+            "type": "boolean",
+            "description": "Remove all tiles (faster for file caches)."
+          }
+        },
+        "required": ["caches"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "bbox": {
+      "description": "Bounding box as \"minx,miny,maxx,maxy\" or [minx, miny, maxx, maxy].",
+      "type": ["string", "array"],
+      "items": {
+        "type": ["number", "string"]
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "timeSpec": {
+      "type": "object",
+      "description": "Point in time, either relative (weeks/days/hours/minutes/seconds before now), absolute (time) or the modification time of a file (mtime).",
+      "properties": {
+        "seconds": {
+          "type": "number",
+          "description": "Seconds (added to the other time units)."
+        },
+        "minutes": {
+          "type": "number",
+          "description": "Minutes (added to the other time units)."
+        },
+        "hours": {
+          "type": "number",
+          "description": "Hours (added to the other time units)."
+        },
+        "days": {
+          "type": "number",
+          "description": "Days (added to the other time units)."
+        },
+        "weeks": {
+          "type": "number",
+          "description": "Weeks (added to the other time units)."
+        },
+        "time": {
+          "description": "Absolute timestamp, e.g. '2010-10-21T12:35:00'."
+        },
+        "mtime": {
+          "type": "string",
+          "description": "Path of a file; its modification time is used as timestamp."
+        }
+      },
+      "additionalProperties": false
+    },
+    "coverage": {
+      "type": "object",
+      "description": "Area for which data is available or should be processed.",
+      "properties": {
+        "polygons": {
+          "type": "string",
+          "description": "Text file with WKT polygons or a GeoJSON file."
+        },
+        "polygons_srs": {
+          "type": "string",
+          "description": "SRS of the polygons.",
+          "examples": ["EPSG:4326"]
+        },
+        "bbox": {
+          "$ref": "#/$defs/bbox",
+          "description": "Bounding box of the coverage (minx,miny,maxx,maxy)."
+        },
+        "bbox_srs": {
+          "type": "string",
+          "description": "SRS of the bbox.",
+          "examples": ["EPSG:4326"]
+        },
+        "ogr_datasource": {
+          "type": "string",
+          "description": "OGR datasource (deprecated, use datasource)."
+        },
+        "ogr_where": {
+          "type": "string",
+          "description": "OGR SQL WHERE statement (deprecated, use where)."
+        },
+        "ogr_srs": {
+          "type": "string",
+          "description": "SRS of the OGR datasource (deprecated, use srs)."
+        },
+        "datasource": {
+          "description": "OGR datasource, WKT or GeoJSON file, or a bounding box.",
+          "type": ["string", "array"],
+          "items": {
+            "type": "number"
+          }
+        },
+        "where": {
+          "type": "string",
+          "description": "OGR SQL WHERE statement to select geometries from the datasource."
+        },
+        "srs": {
+          "type": "string",
+          "description": "SRS of the coverage geometry.",
+          "examples": ["EPSG:4326"]
+        },
+        "expire_tiles": {
+          "type": "string",
+          "description": "File or directory with expire tiles lists (EPSG:3857 tiles)."
+        },
+        "union": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverage"
+          },
+          "description": "Union of all listed coverages."
+        },
+        "difference": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverage"
+          },
+          "description": "First coverage minus all following coverages."
+        },
+        "intersection": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/coverage"
+          },
+          "description": "Intersection of all listed coverages."
+        },
+        "clip": {
+          "type": "boolean",
+          "description": "Clip source requests/tiles exactly to the coverage geometry.",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
