@@ -193,7 +193,7 @@ def tile(
     bgcolor = get_bgcolor(server, req)
     if bgcolor:
         image_opts.bgcolor = bgcolor
-    image_opts.transparent = get_transparent(req, bgcolor)
+    image_opts.transparent = get_transparent(req, bgcolor, format)
 
     if coll_id:
         layer = server.layers[coll_id]

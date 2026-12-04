@@ -1,0 +1,22 @@
+globals:
+  image:
+    paletted: False
+
+services:
+  ogcapi:
+
+layers:
+  - name: test
+    title: title
+    sources: [test]
+
+sources:
+  test:
+    type: wms
+    req:
+      url: http://localhost:42423/service
+      layers: test
+      transparent: true
+    coverage:
+      srs: "EPSG:4326"
+      bbox: [-180,-90,180,90]
