@@ -298,11 +298,12 @@ def center_quad_transform(quad, src_quad):
 def img_for_resampling(img: Image.Image, resampling) -> Image.Image:
     """
     Convert P images to RGB(A) for non-NEAREST resamplings.
+    Paletted images with transparency (tRNS) are converted to RGBA to keep it.
     """
     resampling = image_filter[resampling]
     if img.mode == 'P' and resampling != Image.Resampling.NEAREST:
         img.load()  # load to get actual palette mode
-        if img.palette is not None:
+        if img.palette is not None and 'transparency' not in img.info:
             # palette can still be None for cropped images
             img = img.convert(img.palette.mode)
         else:
