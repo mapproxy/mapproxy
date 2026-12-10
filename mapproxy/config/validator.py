@@ -20,7 +20,6 @@ from typing import Any, Iterable, Optional, cast, Union
 from jsonschema.exceptions import ValidationError
 from jsonschema.protocols import Validator
 from jsonschema.validators import Draft202012Validator, extend
-from referencing.jsonschema import Schema
 
 import mapproxy.config.defaults
 
@@ -74,14 +73,13 @@ class DeprecationError(ValidationError):
     pass
 
 
-def deprecated(validator: Validator, value: Any, instance: Any, schema: Schema):
-    yield DeprecationError(
-        f"Value '{instance}' conforming to schema {schema} is deprecated",
-        validator=validator,
-        validator_value=value,
-        instance=instance,
-        schema=schema,
-    )
+def deprecated(validator: Validator, value: Any, instance: Any, schema: dict):
+    # Reported as an error, so do not mark a single alternative of oneOf/anyOf as deprecated:
+    # that alternative would then fail and a valid value would be reported as invalid.
+    if not value:
+        return
+    # jsonschema fills in validator, validator_value, instance and schema like for its own keywords
+    yield DeprecationError(schema.get('description', 'This option is deprecated.'))
 
 
 CustomValidator = extend(Draft202012Validator, validators={'deprecated': deprecated})

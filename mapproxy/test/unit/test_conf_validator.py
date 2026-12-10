@@ -28,7 +28,7 @@ from jsonschema.validators import Draft202012Validator
 import mapproxy
 from mapproxy.config import spec as config_spec
 from mapproxy.config.loader import load_configuration_file
-from mapproxy.config.validator import validate, get_error_messages
+from mapproxy.config.validator import CustomValidator, validate, get_error_messages
 from mapproxy.seed import spec as seed_spec
 from mapproxy.util.ext.dictspec.spec import anything, one_of, recursive, type_spec
 
@@ -473,6 +473,31 @@ class TestValidator(object):
         assert errors == [
             "Source 'missing' for layer 'None' not in cache or source section"
         ]
+
+    def test_deprecated_option(self):
+        conf = self._test_conf('''
+            globals:
+                image:
+                    merge_method: composite
+        ''')
+
+        errors = validate(conf)
+        assert errors == [
+            'DEPRECATION: Deprecated, has no effect. in root.globals.image.merge_method'
+        ]
+
+
+@pytest.mark.parametrize('prop_schema,expected', [
+    ({'type': 'string', 'deprecated': True},
+     ['DEPRECATION: This option is deprecated. in root.a']),
+    ({'type': 'string', 'deprecated': False}, []),
+    ({'type': 'integer', 'deprecated': True},
+     ['DEPRECATION: This option is deprecated. in root.a', "'x' is not of type 'integer' in root.a"]),
+])
+def test_deprecated_keyword(prop_schema, expected):
+    schema = {'properties': {'a': prop_schema}}
+    errors = get_error_messages(CustomValidator(schema=schema).iter_errors({'a': 'x'}))
+    assert sorted(errors) == sorted(expected)
 
 
 CONFIG_DIR = os.path.join(os.path.dirname(mapproxy.__file__), 'config')
