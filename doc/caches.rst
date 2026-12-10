@@ -371,6 +371,7 @@ Available options:
 
 ``default_ttl``:
     The default Time-To-Live of each tile in the Redis cache in seconds. Defaults to 3600 seconds (1 hour).
+    With ``default_ttl: 0`` tiles never expire, and MapProxy cannot tell their age: ``refresh_before`` never refreshes them and ``remove_before`` never removes them.
 
 
 

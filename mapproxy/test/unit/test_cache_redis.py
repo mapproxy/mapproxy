@@ -26,8 +26,11 @@ except ImportError:
 
 from mapproxy.cache.redis import RedisCache
 from mapproxy.cache.tile import Tile
+from mapproxy.cache.tile_manager import TileManager
+from mapproxy.grid.tile_grid import TileGrid
 from mapproxy.image import ImageResult
 from mapproxy.image.opts import ImageOptions
+from mapproxy.srs import SRS
 from mapproxy.test.unit.test_cache_tile import TileCacheTestBase, tile_image
 
 
@@ -71,6 +74,41 @@ class TestRedisCache(TileCacheTestBase):
         time.sleep(0.1)
         t2 = Tile(t1.coord)
         assert not cache.is_cached(t2)
+
+    def test_load_tile_with_metadata(self):
+        cache = RedisCache(self.host, int(self.port), prefix='mapproxy-test', db=1, ttl=3600)
+        t1 = self.create_tile(coord=(1234, 567, 9))
+        data = t1.image_result.as_buffer().read()
+        assert cache.store_tile(t1)
+
+        loaded = []
+        for _ in range(2):
+            t = Tile(t1.coord)
+            assert cache.load_tile(t, with_metadata=True)
+            loaded.append((t.timestamp, t.size))
+            time.sleep(1.1)
+
+        timestamp, size = loaded[0]
+        assert size == len(data)
+        assert abs(timestamp - time.time()) <= 10
+        assert loaded[0] == loaded[1]
+
+    def test_load_tile_without_ttl_has_no_timestamp(self):
+        t1 = self.create_tile(coord=(1234, 568, 9))
+        assert self.cache.store_tile(t1)
+        t = Tile(t1.coord)
+        assert self.cache.load_tile(t, with_metadata=True)
+        assert t.timestamp is None
+        assert t.size == len(t1.image_result.as_buffer().read())
+
+    def test_refresh_before_without_expiry(self):
+        cache = RedisCache(self.host, int(self.port), prefix='mapproxy-test', db=1, ttl=0)
+        tile_mgr = TileManager(TileGrid(SRS(4326), bbox=[-180, -90, 180, 90]), cache, [], 'png', locker=None)
+        t1 = self.create_tile(coord=(1234, 569, 9))
+        assert cache.store_tile(t1)
+        tile_mgr._expire_timestamp = time.time()
+        assert tile_mgr.is_cached(Tile(t1.coord))
+        assert not tile_mgr.is_stale(Tile(t1.coord))
 
     def test_double_remove(self):
         tile = self.create_tile()
@@ -185,3 +223,19 @@ class TestRedisErrorHandling:
             cache.remove_tile(Tile((0, 0, 1)))
         with pytest.raises(ValueError):
             cache.load_tile_metadata(Tile((0, 0, 1)))
+
+
+@pytest.mark.skipif(not redis, reason="redis package required")
+def test_tile_expiring_during_refresh_check_is_not_stale():
+    # PTTL returns -2 when the key expired after the EXISTS check.
+    client = mock.Mock()
+    client.exists.return_value = 1
+    pipe = mock.Mock()
+    pipe.execute.return_value = [-2, 0]
+    client.pipeline.return_value = pipe
+    cache = RedisCache('localhost', 6379, prefix='mapproxy-test', db=1, ttl=3600)
+    cache.r = client
+    tile_mgr = TileManager(TileGrid(SRS(4326), bbox=[-180, -90, 180, 90]), cache, [], 'png', locker=None)
+    tile_mgr._expire_timestamp = time.time()
+    assert tile_mgr.is_cached(Tile((0, 0, 1)))
+    assert not tile_mgr.is_stale(Tile((0, 0, 1)))
