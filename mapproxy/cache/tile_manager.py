@@ -208,8 +208,8 @@ class TileManager:
             self.cache.load_tile_metadata(tile, dimensions=self.dimensions)
             # file time stamp must be rounded to integer since time conversion functions
             # mktime and timetuple strip decimals from seconds
-            assert tile.timestamp is not None
-            stale = int(tile.timestamp) <= max_mtime
+            # A cache that cannot tell a tile's age (redis without ttl) leaves timestamp unset: never stale.
+            stale = tile.timestamp is not None and int(tile.timestamp) <= max_mtime
             if stale:
                 cached = False
         return cached

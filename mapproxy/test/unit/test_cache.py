@@ -209,6 +209,13 @@ class TestTileManagerStaleTiles(object):
         tile_mgr._expire_timestamp = time.time()
         assert tile_mgr.is_stale(Tile((0, 0, 1)))
 
+    def test_is_cached_unknown_timestamp(self, tile_mgr, file_cache):
+        create_cached_tile(Tile((0, 0, 1)), file_cache)
+        file_cache.load_tile_metadata = lambda tile, dimensions=None: None
+        tile_mgr._expire_timestamp = time.time()
+        assert tile_mgr.is_cached(Tile((0, 0, 1)))
+        assert not tile_mgr.is_stale(Tile((0, 0, 1)))
+
 
 class TestTileManagerRemoveTiles(object):
     @pytest.fixture
