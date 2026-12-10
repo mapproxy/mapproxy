@@ -40,7 +40,7 @@ from mapproxy.image import (
 from mapproxy.image.merge import merge_images, BandMerger
 from mapproxy.image.opts import ImageOptions
 from mapproxy.image.tile import TileMerger, TileSplitter
-from mapproxy.image.transform import ImageTransformer, transform_meshes
+from mapproxy.image.transform import ImageTransformer, img_for_resampling, transform_meshes
 from mapproxy.srs import SRS
 from mapproxy.test.image import (
     is_png,
@@ -623,6 +623,35 @@ class TestLayerCompositeMerge(object):
         assert_img_colors_eq(
             img, [(3600, (255, 0, 255, 255)), (6400, (128, 127, 255, 255))]
         )
+
+
+class TestImgForResampling(object):
+
+    def paletted_png_with_transparency(self):
+        # like a cached tile: 8-bit palette, index 0 transparent via tRNS
+        img = Image.new("P", (10, 10), 0)
+        img.putpalette([0, 0, 0, 255, 0, 0])
+        ImageDraw.Draw(img).rectangle((0, 0, 4, 9), fill=1)
+        buf = BytesIO()
+        img.save(buf, "png", transparency=0)
+        return Image.open(BytesIO(buf.getvalue()))
+
+    @pytest.mark.parametrize("resampling", ["bilinear", "bicubic"])
+    def test_paletted_transparency_is_kept(self, resampling):
+        img = self.paletted_png_with_transparency()
+        assert img.mode == "P" and "transparency" in img.info
+        result = img_for_resampling(img, resampling)
+        assert result.mode == "RGBA"
+        assert result.getpixel((9, 9))[3] == 0
+        assert result.getpixel((0, 0)) == (255, 0, 0, 255)
+
+    def test_paletted_without_transparency(self):
+        img = Image.new("RGB", (10, 10), (255, 0, 0)).convert("P", palette=Image.Palette.ADAPTIVE)
+        assert img_for_resampling(img, "bicubic").mode == "RGB"
+
+    def test_nearest_keeps_paletted(self):
+        img = self.paletted_png_with_transparency()
+        assert img_for_resampling(img, "nearest").mode == "P"
 
 
 class TestTransform(object):
