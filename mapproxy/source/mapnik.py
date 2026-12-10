@@ -14,6 +14,7 @@
 # limitations under the License.
 
 from __future__ import absolute_import
+import functools
 import logging
 
 import sys
@@ -56,6 +57,23 @@ if mapnik and not hasattr(mapnik, 'Box2d'):
     mapnik.Box2d = mapnik.Envelope
 
 log = logging.getLogger(__package__)
+
+
+@functools.cache
+def _mapnik_srs_prefix() -> str:
+    # Mapnik built against the PROJ >= 6 API (Mapnik 4, and Debian/Ubuntu Mapnik 3.1)
+    # rejects the legacy "+init=" syntax. Ask Mapnik itself, its version number does not tell.
+    try:
+        mapnik.Projection('+init=epsg:3857')
+        return '+init='
+    except RuntimeError:
+        return ''
+
+
+def mapnik_srs(srs) -> str:
+    # PROJ does not know CRS:84, Mapnik uses x/y order for EPSG:4326 as well
+    code = 'epsg:4326' if srs.srs_code == 'CRS:84' else srs.srs_code.lower()
+    return _mapnik_srs_prefix() + code
 
 
 class MapnikSource(MapLayer):
@@ -231,7 +249,7 @@ class MapnikSource(MapLayer):
 
         m = self.map_obj(mapfile)
         m.resize(query.size[0], query.size[1])
-        m.srs = '+init=%s' % str(query.srs.srs_code.lower())
+        m.srs = mapnik_srs(query.srs)
         envelope = mapnik.Box2d(*query.bbox)
         m.zoom_to_box(envelope)
         data = None
