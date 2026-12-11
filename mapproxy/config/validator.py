@@ -15,10 +15,11 @@
 import itertools
 import json
 import os.path
-from typing import Iterable, Optional, cast, Union
+from typing import Any, Iterable, Optional, cast, Union
 
 from jsonschema.exceptions import ValidationError
-from jsonschema.validators import Draft202012Validator
+from jsonschema.protocols import Validator
+from jsonschema.validators import Draft202012Validator, extend
 
 import mapproxy.config.defaults
 
@@ -37,14 +38,26 @@ TAGGED_SOURCE_TYPES = [
 ]
 
 
+def caused_by_deprecation(error: ValidationError) -> bool:
+    if isinstance(error, DeprecationError):
+        return True
+    elif error.context is not None:
+        errs = [caused_by_deprecation(e) for e in error.context]
+        return False if len(errs) == 0 else all(errs)
+    return False
+
+
 def get_error_messages(errors: Iterable[ValidationError]) -> list[str]:
     msgs = []
     for error in errors:
         path = error.json_path.replace('$', 'root')
         msg = f'{error.message} in {path}'
+        if caused_by_deprecation(error):
+            msg = f'DEPRECATION: {msg}'
         msgs.append(msg)
         if error.context is not None:
-            msgs += get_error_messages(error.context)
+            msgs.extend(get_error_messages(error.context))
+
     return msgs
 
 
@@ -56,8 +69,24 @@ def add_service_to_config_schema(service_name, service_spec):
     schema['properties']['services']['properties'][service_name] = service_spec
 
 
+class DeprecationError(ValidationError):
+    pass
+
+
+def deprecated(validator: Validator, value: Any, instance: Any, schema: dict):
+    # Reported as an error, so do not mark a single alternative of oneOf/anyOf as deprecated:
+    # that alternative would then fail and a valid value would be reported as invalid.
+    if not value:
+        return
+    # jsonschema fills in validator, validator_value, instance and schema like for its own keywords
+    yield DeprecationError(schema.get('description', 'This option is deprecated.'))
+
+
+CustomValidator = extend(Draft202012Validator, validators={'deprecated': deprecated})
+
+
 def validate(conf_dict: dict) -> list[str]:
-    validator = Draft202012Validator(schema=schema)
+    validator = CustomValidator(schema=schema)
     errors_iter = validator.iter_errors(conf_dict)
     errors = [] if errors_iter is None else get_error_messages(errors_iter)
 
