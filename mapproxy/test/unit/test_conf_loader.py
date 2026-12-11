@@ -980,6 +980,32 @@ class TestConfMerger(object):
         m = merge_dict(a, b)
         assert {'a': {'aa': 12, 'ab': 13, 'a': {'aaa': 100, 'aab': 101}}} == m
 
+    def test_layers_named(self):
+        conf = {'layers': [{'name': 'a', 'title': 'new'}, {'name': 'c', 'title': 'C'}]}
+        base = {'layers': [{'name': 'a', 'title': 'A', 'sources': ['s']}, {'name': 'b', 'title': 'B'}]}
+        m = merge_dict(conf, base)
+        assert m['layers'] == [
+            {'name': 'a', 'title': 'new', 'sources': ['s']},
+            {'name': 'b', 'title': 'B'},
+            {'name': 'c', 'title': 'C'},
+        ]
+
+    def test_layers_named_and_unnamed(self):
+        # unnamed (group) layers cannot be matched by name and are kept as they are
+        named = {'name': 'named_group', 'title': 'Named', 'layers': [{'name': 'a', 'title': 'A'}]}
+        unnamed = {'title': 'Unnamed', 'layers': [{'name': 'b', 'title': 'B'}]}
+
+        m = merge_dict({'layers': [unnamed]}, {'layers': [named]})
+        assert m['layers'] == [named, unnamed]
+
+        m = merge_dict({'layers': [named]}, {'layers': [unnamed]})
+        assert m['layers'] == [unnamed, named]
+
+    def test_layers_unnamed_without_title(self):
+        # merging runs before validation, a missing title is reported by the validator later
+        m = merge_dict({'layers': [{'layers': []}]}, {'layers': [{'name': 'a', 'title': 'A'}]})
+        assert m['layers'] == [{'name': 'a', 'title': 'A'}, {'layers': []}]
+
 
 class TestLoadConfiguration(object):
     def test_with_warnings(object):

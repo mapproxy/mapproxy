@@ -135,16 +135,16 @@ def merge_dict(conf, base):
 def merge_layers(conf, base):
     """
     Return `base` dict with values from `conf` merged in.
+    Layers are matched by name. Unnamed layers (e.g. groups) cannot be matched and are kept as they are.
     """
     out = []
-    remaining_conf = []
-    for conf_layer in conf:
-        remaining_conf.append(conf_layer['name'])
+    remaining_conf = [conf_layer['name'] for conf_layer in conf if 'name' in conf_layer]
 
     for base_layer in base:
         found = False
         for conf_layer in conf:
-            if conf_layer['name'] in remaining_conf and base_layer['name'] == conf_layer['name']:
+            if ('name' in conf_layer and 'name' in base_layer
+                    and conf_layer['name'] in remaining_conf and base_layer['name'] == conf_layer['name']):
                 new_layer = merge_dict(conf_layer, base_layer)
                 out.append(new_layer)
                 remaining_conf.remove(conf_layer['name'])
@@ -155,7 +155,7 @@ def merge_layers(conf, base):
             out.append(base_layer)
 
     for conf_layer in conf:
-        if conf_layer['name'] in remaining_conf:
+        if 'name' not in conf_layer or conf_layer['name'] in remaining_conf:
             out.append(conf_layer)
 
     return out
