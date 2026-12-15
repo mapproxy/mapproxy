@@ -621,7 +621,7 @@ Other options
 
 The Mapnik source also supports the ``min_res``/``max_res``/``min_scale``/``max_scale``, ``concurrent_requests``, ``seed_only`` and ``coverage`` options. See :ref:`wms_label`.
 
-Mapnik can be used in multithreading and multiprocessing operation by setting ``multithreaded: True``. This is only tested and safe *for seeding*.
+MapProxy never renders with the same Mapnik map in two threads at the same time. Loaded maps are reused for later requests. With ``multithreaded: True``, maps are cached per thread and process instead. This is only tested *for seeding*.
 
 
 Example configuration

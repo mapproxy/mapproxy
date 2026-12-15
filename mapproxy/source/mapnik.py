@@ -109,6 +109,7 @@ class MapnikSource(MapLayer):
             # instance variables guarantee separation of caches
             self._map_objs: dict = {}
             self._map_objs_lock = threading.Lock()
+            self._idle_maps: dict[str, list] = {}
 
     def _map_cache(self):
         """Get the cache for map objects.
@@ -231,6 +232,14 @@ class MapnikSource(MapLayer):
         # (forking the render process doesn't work because of open database
         #  file handles that gets passed to the child)
         # segment the cache by process and thread to avoid interference
+        if not self.multithreaded and not self._cache_map_obj:
+            # Mapnik maps are not thread-safe: hand out an idle map, _release_map_obj returns it
+            with self._map_objs_lock:
+                idle_maps = self._idle_maps.get(mapfile)
+                if idle_maps:
+                    return idle_maps.pop()
+            return self._create_map_obj(mapfile, None)
+
         cachekey = self._get_cachekey(mapfile)
         with self._map_cache_lock():
             if cachekey not in self._map_cache():
@@ -241,6 +250,11 @@ class MapnikSource(MapLayer):
 
         return mapnik_map
 
+    def _release_map_obj(self, mapfile, m):
+        if not self.multithreaded and not self._cache_map_obj:
+            with self._map_objs_lock:
+                self._idle_maps.setdefault(mapfile, []).append(m)
+
     def render_mapfile(self, mapfile, query) -> ImageResult:
         return run_non_blocking(self._render_mapfile, (mapfile, query))
 
@@ -248,13 +262,14 @@ class MapnikSource(MapLayer):
         start_time = time.time()
 
         m = self.map_obj(mapfile)
-        m.resize(query.size[0], query.size[1])
-        m.srs = mapnik_srs(query.srs)
-        envelope = mapnik.Box2d(*query.bbox)
-        m.zoom_to_box(envelope)
         data = None
 
         try:
+            m.resize(query.size[0], query.size[1])
+            m.srs = mapnik_srs(query.srs)
+            envelope = mapnik.Box2d(*query.bbox)
+            m.zoom_to_box(envelope)
+
             if self.layers:
                 i = 0
                 for layer in m.layers[:]:
@@ -270,6 +285,7 @@ class MapnikSource(MapLayer):
                 mapnik.render(m, img)
             data = img.tostring(str(query.format))
         finally:
+            self._release_map_obj(mapfile, m)
             size = None
             if data:
                 size = len(data)

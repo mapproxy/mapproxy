@@ -47,3 +47,23 @@ def fake_mapnik(monkeypatch):
 def test_mapnik_srs(fake_mapnik, supports_init, srs_code, expected):
     fake_mapnik(supports_init)
     assert mapnik_source.mapnik_srs(SRS(srs_code)) == expected
+
+
+def test_map_obj_not_shared_between_renders(monkeypatch):
+    # Mapnik maps are not thread-safe, two renders at the same time need two maps, see #1373
+    monkeypatch.setattr(mapnik_source.MapnikSource, '_create_map_obj', lambda self, mapfile, pid: object())
+    source = mapnik_source.MapnikSource('mapnik.xml')
+    first = source.map_obj('a.xml')
+    second = source.map_obj('a.xml')
+    assert first is not second
+    assert source.map_obj('b.xml') not in (first, second)
+
+    source._release_map_obj('a.xml', first)
+    assert source.map_obj('a.xml') is first
+
+
+def test_map_obj_shared_for_renderd(monkeypatch):
+    # renderd renders with a single thread and keeps one map per mapfile
+    monkeypatch.setattr(mapnik_source.MapnikSource, '_create_map_obj', lambda self, mapfile, pid: object())
+    source = mapnik_source.MapnikSource('mapnik.xml', reuse_map_objects=True)
+    assert source.map_obj('a.xml') is source.map_obj('a.xml')
