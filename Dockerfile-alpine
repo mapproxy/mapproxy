@@ -1,4 +1,4 @@
-FROM python:3.14-alpine@sha256:3b0500378d9f0ed11b79634d633a65757fca197f927cbdbe06999ca3dadd7880 AS base-libs
+FROM python:3.14-alpine@sha256:a5d0bf95b38e0fdbba2cc10f5097c6eb5ba679d9dd2272f8888c3169fe43182d AS base-libs
 
 LABEL maintainer="mapproxy.org"
 
