@@ -3,6 +3,10 @@ Unreleased
 
 Fixes:
 
+  - Mapnik sources no longer render with the same Mapnik map in two threads at
+    the same time. Before, all threads of a process shared one map, so tiles
+    rendered at the same time could use the wrong scale and miss layers (e.g.
+    roads) under multithreaded servers like mod_wsgi. Regression since 1.16.0.
   - Grids now also count the last tile if the bbox exceeds a multiple of the
     tile size by less than one pixel, so the whole bbox is covered. Only grids
     with such a sub-pixel remainder are affected. On those levels, the
