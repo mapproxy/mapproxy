@@ -3,6 +3,8 @@ Unreleased
 
 Fixes:
 
+  - ``bbox_equals`` applies ``x_delta`` to both x values and ``y_delta`` to both
+    y values, instead of to the lower left and upper right corner
   - Grids now also count the last tile if the bbox exceeds a multiple of the
     tile size by less than one pixel, so the whole bbox is covered. Only grids
     with such a sub-pixel remainder are affected. On those levels, the

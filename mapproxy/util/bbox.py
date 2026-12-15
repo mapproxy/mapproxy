@@ -62,14 +62,21 @@ def bbox_equals(src_bbox: BBOX, dst_bbox: BBOX, x_delta: Optional[float] = None,
     True
     >>> bbox_equals(src_bbox, dst_bbox, 0.0001)
     False
+
+    ``x_delta`` applies to both x values and ``y_delta`` to both y values:
+
+    >>> bbox_equals((0, 0, 10, 10), (0, 0, 10.5, 10), x_delta=1, y_delta=0.1)
+    True
+    >>> bbox_equals((0, 0, 10, 10), (0, 0.5, 10, 10), x_delta=1, y_delta=0.1)
+    False
     """
     if x_delta is None:
         x_delta = abs(src_bbox[0] - src_bbox[2]) / 1000000.0
     if y_delta is None:
         y_delta = x_delta
     return (abs(src_bbox[0] - dst_bbox[0]) < x_delta and
-            abs(src_bbox[1] - dst_bbox[1]) < x_delta and
-            abs(src_bbox[2] - dst_bbox[2]) < y_delta and
+            abs(src_bbox[1] - dst_bbox[1]) < y_delta and
+            abs(src_bbox[2] - dst_bbox[2]) < x_delta and
             abs(src_bbox[3] - dst_bbox[3]) < y_delta)
 
 
