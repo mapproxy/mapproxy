@@ -49,10 +49,13 @@ def bbox_equals(src_bbox: BBOX, dst_bbox: BBOX, x_delta: Optional[float] = None,
     """
     Compares two bbox and checks if they are equal, or nearly equal.
 
-    :param x_delta: how precise the comparison should be.
+    :param x_delta: how precise the comparison of the x values should be.
                     should be reasonable small, like a tenth of a pixel.
                     defaults to 1/1.000.000th of the width.
     :type x_delta: bbox units
+    :param y_delta: how precise the comparison of the y values should be.
+                    defaults to x_delta.
+    :type y_delta: bbox units
 
     >>> src_bbox = (939258.20356824622, 6887893.4928338043,
     ...             1095801.2374962866, 7044436.5267618448)
