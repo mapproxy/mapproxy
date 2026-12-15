@@ -140,8 +140,8 @@ def resolution_range(min_res=None, max_res=None, max_scale=None, min_scale=None)
             return ResolutionRange(min_res, max_res)
     elif max_scale or min_scale:
         if not min_res and not max_res:
-            min_res = ogc_scale_to_res(max_scale)
-            max_res = ogc_scale_to_res(min_scale)
+            min_res = ogc_scale_to_res(max_scale) if max_scale is not None else None
+            max_res = ogc_scale_to_res(min_scale) if min_scale is not None else None
             return ResolutionRange(min_res, max_res)
 
     raise ValueError("requires either min_res/max_res or max_scale/min_scale")
