@@ -497,6 +497,19 @@ class TestLoadDatasource(object):
         finally:
             shutil.rmtree(dirname)
 
+    def test_expire_tiles_file_blank_lines(self):
+        with TempFile() as fname:
+            with open(fname, 'wb') as f:
+                f.write(b"\n")
+                f.write(b"4/2/5\n")
+                f.write(b"   \n")
+                f.write(b"4/2/6\r\n")
+                f.write(b"\r\n")
+                f.write(b"4/4/3\n")
+
+            geoms = load_expire_tiles(fname)
+            assert len(geoms) == 3
+
     def test_expire_tiles_file(self):
         with TempFile() as fname:
             with open(fname, 'wb') as f:
