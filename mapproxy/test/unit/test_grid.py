@@ -1356,6 +1356,15 @@ class TestResolutionRange(object):
         assert res_range.min_res == pytest.approx(280)
         assert res_range.max_res == pytest.approx(0.28)
 
+    def test_from_one_scale(self):
+        res_range = resolution_range(max_scale=1e6)
+        assert res_range.min_res == pytest.approx(280)
+        assert res_range.max_res is None
+
+        res_range = resolution_range(min_scale=1e3)
+        assert res_range.min_res is None
+        assert res_range.max_res == pytest.approx(0.28)
+
     @pytest.mark.parametrize(
         "min_res,max_res,max_scale,min_scale",
         [

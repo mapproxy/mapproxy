@@ -11,6 +11,8 @@ Fixes:
     WMTS/OGC API matrix width/height grows by one, access with the opposite
     origin (e.g. TMS ``sw`` on an ``nw`` grid) is shifted by one row, and seeding
     covers one more row/column. Existing caches stay valid.
+  - A layer or source with only ``min_scale`` or only ``max_scale`` no longer
+    fails with a TypeError. The missing value means unlimited, as documented.
 
 
 8.1.1 2026-11-20
