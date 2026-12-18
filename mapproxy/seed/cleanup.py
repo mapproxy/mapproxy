@@ -88,7 +88,7 @@ def simple_cleanup(task, dry_run, progress_logger=None, cleanup_progress=None):
                 progress_logger.progress_store.write()
 
         cleanup_directory(level_dir, task.remove_timestamp, task.remove_all,
-                          file_handler=file_handler, remove_empty_dirs=True)
+                          file_handler=file_handler, remove_empty_dirs=not dry_run)
 
 
 def cache_cleanup(task, dry_run, progress_logger=None):
