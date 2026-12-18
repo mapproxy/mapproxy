@@ -275,7 +275,7 @@ def load_expire_tiles(expire_dir, grid=None):
         with open(filename) as f:
             try:
                 for line in f:
-                    if not line:
+                    if not line.strip():
                         continue
                     tile = tuple(map(int, line.split('/')))
                     tiles.add(tile)

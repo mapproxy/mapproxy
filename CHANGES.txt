@@ -3,6 +3,8 @@ Unreleased
 
 Fixes:
 
+  - Blank lines in ``expire_tiles`` files are skipped, instead of ignoring the
+    rest of the file
   - ``bbox_equals`` applies ``x_delta`` to both x values and ``y_delta`` to both
     y values, instead of to the lower left and upper right corner
   - Grids now also count the last tile if the bbox exceeds a multiple of the
