@@ -1,4 +1,4 @@
-FROM python:3.14-slim-bookworm@sha256:b295aff0442bf828c71e01c8e6f4eab2076635fd84acc31099132efda6baffb7 AS base-libs
+FROM python:3.14-slim-bookworm@sha256:38a63a75cf8328fa3f631c5e7c26831739e52eee8ecb3fb960d56943ca1e15ec AS base-libs
 
 LABEL maintainer="mapproxy.org"
 
