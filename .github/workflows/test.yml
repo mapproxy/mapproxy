@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-26.04
     services:
       redis-server:
-        image: redis@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030
+        image: redis@sha256:62c8d5d2537830999698e495f87c9c7222bcd12ff36badb7daeb7e4f0bfa09e8
         ports:
           - 6379:6379
       couchdb:
@@ -76,7 +76,7 @@ jobs:
     runs-on: ubuntu-26.04
     services:
       redis-server:
-        image: redis@sha256:e490f9a6ba3361161b216cfd6f2fc4126c6e41d63b4c3611fb36dd3f14757030
+        image: redis@sha256:62c8d5d2537830999698e495f87c9c7222bcd12ff36badb7daeb7e4f0bfa09e8
         ports:
           - 6379:6379
       couchdb:
