@@ -3,12 +3,12 @@ aws-sam-translator==1.118.0
 aws-xray-sdk==2.16.0
 azure-storage-blob==12.31.1
 beautifulsoup4==4.15.0
-boto3==1.44.20
-botocore==1.44.20
+boto3==1.44.23
+botocore==1.44.23
 certifi==2026.11.20
 cffi==2.1.1;python_version<"3.15"
 cffi==2.1.1;python_version>"3.14"
-cfn-lint==1.61.0
+cfn-lint==1.63.0
 chardet==7.7.0
 coverage==7.18.0
 diff-cover==11.0.5
@@ -19,7 +19,7 @@ docutils==0.23.1
 ecdsa==0.19.2
 flake8==7.5.0
 flake8-toml-config==1.1.0
-idna==3.21
+idna==3.22
 iniconfig==2.3.1
 Jinja2==3.1.6
 jmespath==1.1.0
@@ -77,5 +77,5 @@ WebOb==1.8.11
 websocket-client==1.9.2
 WebTest==3.0.7
 wrapt==2.5.2
-xmltodict==1.1.0
+xmltodict==1.1.1
 zipp==4.1.2

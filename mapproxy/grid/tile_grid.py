@@ -252,8 +252,10 @@ class TileGrid(object):
         height = self.bbox[3] - self.bbox[1]
         grids = []
         for idx, res in self.resolutions.items():
-            x = max(math.ceil(width // res / self.tile_size[0]), 1)
-            y = max(math.ceil(height // res / self.tile_size[1]), 1)
+            # true division also counts a sub-pixel remainder at the edge,
+            # round() drops float noise (e.g. sqrt2)
+            x = max(math.ceil(round(width / res / self.tile_size[0], 6)), 1)
+            y = max(math.ceil(round(height / res / self.tile_size[1], 6)), 1)
             grids.append((idx, (int(x), int(y))))
         return NamedGridList(grids)
 
