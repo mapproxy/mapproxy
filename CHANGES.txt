@@ -13,6 +13,9 @@ Fixes:
     covers one more row/column. Existing caches stay valid.
   - A layer or source with only ``min_scale`` or only ``max_scale`` no longer
     fails with a TypeError. The missing value means unlimited, as documented.
+  - ``sqlite`` caches and ``geopackage`` caches with ``levels: true`` now load
+    tiles of level 0. Before, a cache-only layer (``sources: []``) returned an
+    empty image at level 0.
 
 
 8.1.1 2026-11-20
