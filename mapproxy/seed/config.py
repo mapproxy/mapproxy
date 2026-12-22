@@ -238,8 +238,9 @@ class SeedConfiguration(ConfigurationBase):
                 else:
                     levels = list(range(0, grid.levels))
 
-                if not tile_manager.cache.supports_timestamp:
-                    self.refresh_all = True
+                # caches without timestamps can only refresh everything,
+                # but this must not change the other caches of this task
+                refresh_all = self.refresh_all or not tile_manager.cache.supports_timestamp
 
                 md = dict(name=self.name, cache_name=cache_name, grid_name=grid_name)
 
@@ -247,9 +248,9 @@ class SeedConfiguration(ConfigurationBase):
                     if tile_manager.rescale_tiles > 0:
                         levels = levels[::-1]
                     for level in levels:
-                        yield SeedTask(md, tile_manager, [level], self.refresh_timestamp, self.refresh_all, coverage)
+                        yield SeedTask(md, tile_manager, [level], self.refresh_timestamp, refresh_all, coverage)
                 else:
-                    yield SeedTask(md, tile_manager, levels, self.refresh_timestamp, self.refresh_all, coverage)
+                    yield SeedTask(md, tile_manager, levels, self.refresh_timestamp, refresh_all, coverage)
 
 
 class CleanupConfiguration(ConfigurationBase):
@@ -292,17 +293,18 @@ class CleanupConfiguration(ConfigurationBase):
                 else:
                     levels = list(range(0, grid.levels))
 
+                remove_all = self.remove_all
                 if not tile_manager.cache.supports_timestamp:
                     # for caches without timestamp support (like MBTiles)
                     if self.remove_timestamp is self.init_time:
                         # remove everything
-                        self.remove_all = True
+                        remove_all = True
                     else:
                         raise SeedConfigurationError(
                             "cleanup does not support remove_before for '%s'"
                             " because cache '%s' does not support timestamps" % (self.name, cache_name))
                 md = dict(name=self.name, cache_name=cache_name, grid_name=grid_name)
-                yield CleanupTask(md, tile_manager, levels, self.remove_timestamp, remove_all=self.remove_all,
+                yield CleanupTask(md, tile_manager, levels, self.remove_timestamp, remove_all=remove_all,
                                   coverage=coverage, complete_extent=complete_extent)
 
 

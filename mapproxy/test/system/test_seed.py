@@ -361,6 +361,36 @@ class TestSeed(SeedTestBase):
             assert len(seed_conf.seed_tasks_names()) == 6
             assert len(seed_conf.seeds()) == 6
 
+    def test_refresh_all_only_for_caches_without_timestamps(self):
+        # the mbtiles cache has no timestamps and is listed first, the
+        # file cache after it must still honor refresh_before/remove_before
+        seed_conf_file = os.path.join(self.dir, 'seed_mixed.yaml')
+        with open(seed_conf_file, 'w') as f:
+            f.write(
+                'seeds:\n'
+                '  mixed:\n'
+                '    caches: [mbtile_cache, one]\n'
+                '    grids: [GLOBAL_GEODETIC]\n'
+                '    levels: [0]\n'
+                '    refresh_before:\n'
+                '      days: 1\n'
+                'cleanups:\n'
+                '  mixed:\n'
+                '    caches: [mbtile_cache, one]\n'
+                '    grids: [GLOBAL_GEODETIC]\n'
+                '    levels: [0]\n'
+            )
+        with local_base_config(self.mapproxy_conf.base_config):
+            seed_conf = load_seed_tasks_conf(seed_conf_file, self.mapproxy_conf)
+            tasks = {t.md['cache_name']: t for t in seed_conf.seeds(['mixed'])}
+            cleanup_tasks = {t.md['cache_name']: t for t in seed_conf.cleanups(['mixed'])}
+
+        assert tasks['mbtile_cache'].refresh_all
+        assert not tasks['one'].refresh_all
+        assert tasks['one'].refresh_timestamp is not None
+        assert cleanup_tasks['mbtile_cache'].remove_all
+        assert not cleanup_tasks['one'].remove_all
+
     def test_seed_refresh_remove_before_from_file(self):
         # tile already there but old
         t000 = self.make_tile((0, 0, 0), timestamp=time.time() - (60*60*25))

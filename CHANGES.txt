@@ -13,6 +13,10 @@ Fixes:
     covers one more row/column. Existing caches stay valid.
   - A layer or source with only ``min_scale`` or only ``max_scale`` no longer
     fails with a TypeError. The missing value means unlimited, as documented.
+  - A seed or cleanup task that mixes a cache without timestamps (e.g. MBTiles)
+    with other caches no longer refreshes or removes all tiles of the caches
+    listed after it. ``refresh_before`` is only ignored for the cache that
+    cannot store timestamps.
 
 
 8.1.1 2026-11-20
