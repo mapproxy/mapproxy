@@ -19,6 +19,7 @@ Retrieve tiles from different tile servers (TMS/TileCache/etc.).
 
 import sys
 from typing import Optional
+from urllib.error import URLError
 
 from mapproxy.layer.cache_map_layer import CacheMapLayer
 from mapproxy.layer.map_layer import MapLayer
@@ -37,6 +38,21 @@ import logging
 
 log = logging.getLogger('mapproxy.source.tile')
 log_config = logging.getLogger('mapproxy.config')
+
+
+def _is_missing_local_file(client, error):
+    """
+    True if `error` stems from a missing file on a file:// tile template.
+    Only exception types and the configured template are inspected, never
+    message strings, so no path is read or exposed.
+    """
+    if error.response_code is not None:
+        return False
+    template = getattr(getattr(client, 'url_template', None), 'template', None)
+    if not isinstance(template, str) or template[:5].lower() != 'file:':
+        return False
+    origin = error.__cause__ or error.__context__
+    return isinstance(origin, URLError) and isinstance(origin.reason, FileNotFoundError)
 
 
 class TiledSource(MapLayer):
@@ -86,6 +102,9 @@ class TiledSource(MapLayer):
         except HTTPClientError as e:
             if self.error_handler:
                 resp = self.error_handler.handle(e.response_code, query)
+                if not resp and _is_missing_local_file(self.client, e):
+                    # all handlers incl. 'other' failed: treat a missing local tile as a 404
+                    resp = self.error_handler.handle(404, query)
                 if resp:
                     return resp
             log.warning('could not retrieve tile (client: %s): %s', self.client, e, exc_info=True)
