@@ -37,6 +37,7 @@ class WMTS100ExceptionHandler(XMLExceptionHandler):
     status_codes = {
         None: 500,
         'TileOutOfRange': 400,
+        'PointIJOutOfRange': 400,
         'MissingParameterValue': 400,
         'InvalidParameterValue': 400,
         'OperationNotSupported': 501

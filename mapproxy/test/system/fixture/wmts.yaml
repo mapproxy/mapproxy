@@ -129,6 +129,7 @@ grids:
   CustomGridSet:
     base: GLOBAL_GEODETIC
     min_res: 0.703125
+    tile_size: [512, 128]
   ulgrid:
     base: GLOBAL_MERCATOR
     origin: ul

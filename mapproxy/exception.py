@@ -123,7 +123,7 @@ class XMLExceptionHandler(ExceptionHandler):
     def render(self, request_error):
         """
         Render the template of this exception handler. Passes the
-        ``request_error.msg`` and ``request_error.code`` to the template.
+        ``request_error.msg``, ``request_error.code`` and ``request_error.locator`` to the template.
 
         :type request_error: `RequestError`
         """
@@ -135,7 +135,7 @@ class XMLExceptionHandler(ExceptionHandler):
         # escape &<> in error message (e.g. URL params)
         msg = escape(request_error.msg)
         result = self.template.substitute(exception=msg,
-                                          code=request_error.code)
+                                          code=request_error.code, locator=request_error.locator)
         return Response(result, mimetype=self.mimetype, content_type=self.content_type,
                         status=status_code)
 

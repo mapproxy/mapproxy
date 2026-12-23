@@ -170,18 +170,26 @@ class TestWMTS(SysTest):
         )
 
     def test_getfeatureinfo(self, app):
-        fi_req = '/wmts/myrest/wms_cache/GLOBAL_MERCATOR/00/0/0/17/27.geojson'
+        # check that the last pixel in a 256x256 tile is queryable
+        fi_req = '/wmts/myrest/wms_cache/GLOBAL_MERCATOR/00/0/0/255/255.geojson'
         serv = MockServ(port=42423)
         serv.expects(
             "/service?layers=foo,bar"
             + "&bbox=-20037508.342789244,-20037508.342789244,20037508.342789244,20037508.342789244"
-            + "&width=256&height=256&x=17&y=27&query_layers=foo,bar&format=image%2Fpng&srs=EPSG%3A900913"
+            + "&width=256&height=256&x=255&y=255&query_layers=foo,bar&format=image%2Fpng&srs=EPSG%3A900913"
             + "&request=GetFeatureInfo&version=1.1.1&service=WMS&styles=&info_format=application/json"
         )
         serv.returns(b'{"data": 43}')
         with serv:
             resp = app.get(fi_req, status=200)
             assert resp.content_type == "application/json"
+
+    @pytest.mark.parametrize("i,j,param", [(512, 127, "I"), (511, 128, "J")])
+    def test_getfeatureinfo_point_out_of_range(self, app, i, j, param):
+        resp = app.get(f"/wmts/myrest/wms_cache_multi/CustomGridSet/00/0/0/{i}/{j}.geojson", status=400)
+        exception = resp.lxml.find("ows:Exception", namespaces=ns_wmts)
+        assert exception.get("exceptionCode") == "PointIJOutOfRange"
+        assert exception.get("locator") == param
 
     def test_getfeatureinfo_xml(self, app):
         fi_req = '/wmts/myrest/wms_cache/GLOBAL_MERCATOR/00/0/0/17/27.gml'

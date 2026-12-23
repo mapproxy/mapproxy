@@ -291,6 +291,14 @@ class TestWMTS(SysTest):
             resp = app.get(str(fi_req), status=200)
             assert resp.content_type == "application/json"
 
+    @pytest.mark.parametrize("param,value", [("I", "-1"), ("J", "-1"), ("I", "256"), ("J", "256")])
+    def test_getfeatureinfo_point_out_of_range(self, app, fi_req, param, value):
+        fi_req.params[param.lower()] = value
+        resp = app.get(str(fi_req), status=400)
+        exception = resp.lxml.find("ows:Exception", namespaces=ns_wmts)
+        assert exception.get("exceptionCode") == "PointIJOutOfRange"
+        assert exception.get("locator") == param
+
     def test_getfeatureinfo_coverage(self, app, fi_req):
         fi_req.params['layer'] = 'tms_cache'
         fi_req.params['i'] = '250'
