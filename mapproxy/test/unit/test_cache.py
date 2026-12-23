@@ -25,6 +25,7 @@ import stat
 
 from io import BytesIO
 from collections import defaultdict
+from unittest import mock
 
 import pytest
 
@@ -50,7 +51,7 @@ from mapproxy.layer.srs_conditional import SRSConditional
 from mapproxy.extent import MapExtent
 from mapproxy.query import MapQuery
 from mapproxy.request.wms import WMS111MapRequest
-from mapproxy.source import InvalidSourceQuery, SourceError
+from mapproxy.source import DummySource, InvalidSourceQuery, SourceError
 from mapproxy.source.tile import TiledSource
 from mapproxy.source.wms import WMSSource
 from mapproxy.source.error import HTTPSourceErrorHandler
@@ -1295,6 +1296,24 @@ class TestTileManagerRescaleTiles(object):
         assert file_cache.stored_tiles == set(store)
         assert file_cache.loaded_tiles == counting_set(expected_load)
         assert file_cache.is_cached_call_count == 0
+
+    def test_scaled_tiles_without_source_take_no_lock(self, file_cache):
+        locker = mock.Mock()
+        tm = TileManager(
+            TileGrid(SRS(4326), bbox=[-180, -90, 180, 90]), file_cache, [DummySource()], 'png',
+            locker=locker,
+            image_opts=ImageOptions(format='image/png', resampling='nearest'),
+            rescale_tiles=-1,
+        )
+        file_cache.store_tile(Tile((0, 0, 1), ImageResult(create_tmp_image_buf((256, 256), color=(150, 5, 5)))))
+
+        tiles = tm.load_tile_coords([(0, 0, 2), (3, 0, 2)])
+
+        assert tiles[0].image_result.as_image().getcolors() == [(256 * 256, (150, 5, 5))]
+        assert tiles[1].is_missing()
+        assert file_cache.stored_tiles == {(0, 0, 1)}
+        assert file_cache.is_cached_call_count == 0
+        locker.lock.assert_not_called()
 
 
 class TileCacheTestBase(object):
