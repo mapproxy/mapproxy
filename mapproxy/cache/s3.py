@@ -17,6 +17,7 @@
 import calendar
 import hashlib
 import io
+import os
 import sys
 import threading
 from datetime import datetime
@@ -51,15 +52,19 @@ log = logging.getLogger('mapproxy.cache.s3')
 # (async_.Pool) would serialize behind that one connection. Size the pool so the
 # HTTP-GET fan-out isn't throttled to a single connection.
 _http = urllib3.PoolManager(maxsize=10, block=True)
-_s3_sessions_cache = threading.local()
+_s3_clients: dict = {}
+_s3_clients_lock = threading.Lock()
 
 
-def s3_session(profile_name=None):
-    if not hasattr(_s3_sessions_cache, 'sessions'):
-        _s3_sessions_cache.sessions = {}
-    if profile_name not in _s3_sessions_cache.sessions:
-        _s3_sessions_cache.sessions[profile_name] = boto3.session.Session(profile_name=profile_name)
-    return _s3_sessions_cache.sessions[profile_name]
+def s3_client(profile_name=None, region_name=None, endpoint_url=None):
+    # Clients are thread-safe but not fork-safe. Servers that load the app
+    # before forking their workers need one client per process.
+    key = (os.getpid(), profile_name, region_name, endpoint_url)
+    with _s3_clients_lock:
+        if key not in _s3_clients:
+            session = boto3.session.Session(profile_name=profile_name)
+            _s3_clients[key] = session.client('s3', region_name=region_name, endpoint_url=endpoint_url)
+        return _s3_clients[key]
 
 
 class S3ConnectionError(Exception):
@@ -122,8 +127,7 @@ class S3Cache(TileCacheBase):
             raise ImportError("S3 Cache requires 'boto3' package.")
 
         try:
-            return s3_session(self.profile_name).client(
-                "s3", region_name=self.region_name, endpoint_url=self.endpoint_url)
+            return s3_client(self.profile_name, self.region_name, self.endpoint_url)
         except Exception as e:
             raise S3ConnectionError('Error during connection %s' % e)
 
@@ -214,7 +218,8 @@ class S3Cache(TileCacheBase):
             try:
                 r = self.conn().get_object(Bucket=self.bucket_name, Key=key)
                 self._set_metadata(r, tile)
-                tile.image_result = ImageResult(r['Body'])
+                # read here to download in parallel and to free the connection
+                tile.image_result = ImageResult(io.BytesIO(r['Body'].read()))
             except botocore.exceptions.ClientError as e:
                 # moto get_object can return Error wrapped in Errors...
                 error = e.response.get('Errors', e.response)['Error']

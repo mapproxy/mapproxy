@@ -13,6 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+import threading
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
@@ -29,6 +30,7 @@ except ImportError:
     boto3 = None
     mock_aws = None
 
+from mapproxy.cache import s3
 from mapproxy.cache.s3 import S3Cache, S3ConnectionError
 from mapproxy.test.unit.test_cache_tile import TileCacheTestBase
 
@@ -109,6 +111,51 @@ class TestS3Cache(TileCacheTestBase):
         self.cache.username = None
         assert self.cache.get_bucket_url(tile) == \
             'http://s3.example.com/%s/%s' % (self.bucket_name, key)
+
+    def test_client_is_shared_between_threads(self):
+        with mock.patch.dict(s3._s3_clients, clear=True), \
+                mock.patch.object(boto3.session, 'Session', wraps=boto3.session.Session) as session:
+            clients = []
+            threads = [threading.Thread(target=lambda: clients.append(self.cache.conn())) for _ in range(8)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+        assert len(clients) == 8
+        assert all(c is clients[0] for c in clients)
+        assert session.call_count == 1
+
+    def test_client_per_process(self):
+        client = self.cache.conn()
+        with mock.patch('mapproxy.cache.s3.os.getpid', return_value=-1):
+            assert self.cache.conn() is not client
+        assert self.cache.conn() is client
+
+    def test_client_per_connection_settings(self):
+        client = self.cache.conn()
+        self.cache.region_name = 'eu-central-1'
+        other_region = self.cache.conn()
+        self.cache.endpoint_url = 'http://s3.example.com'
+        other_endpoint = self.cache.conn()
+        assert len({id(c) for c in (client, other_region, other_endpoint)}) == 3
+        assert other_region.meta.region_name == 'eu-central-1'
+        assert other_endpoint.meta.endpoint_url == 'http://s3.example.com'
+
+    def test_client_error_raises_connection_error(self):
+        self.cache.profile_name = 'does-not-exist'
+        with pytest.raises(S3ConnectionError):
+            self.cache.conn()
+
+    def test_load_tile_reads_body(self):
+        body = mock.Mock()
+        body.read.return_value = b'tile'
+        client = mock.Mock()
+        client.get_object.return_value = {'Body': body}
+        tile = Tile((0, 0, 1))
+        with mock.patch.object(self.cache, 'conn', return_value=client):
+            assert self.cache.load_tile(tile) is True
+        body.read.assert_called_once_with()
+        assert tile.image_result.as_buffer().read() == b'tile'
 
     def _http_get_cache(self):
         # Construct without endpoint_url so __init__'s head_bucket hits the moto
