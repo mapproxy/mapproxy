@@ -360,6 +360,7 @@ class TestFileTileCache(TileCacheTestBase):
         ['tc', 12, '/tmp/foo/12'],
 
         ['tms',  '2', '/tmp/foo/2'],
+        ['tms',  2, '/tmp/foo/2'],
         ['tms', 12, '/tmp/foo/12'],
 
         ['arcgis', 3, '/tmp/foo/L03'],
