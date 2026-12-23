@@ -1,6 +1,11 @@
 Unreleased
 ~~~~~~~~~~
 
+Improvements:
+
+  - S3 cache: reuse one boto3 client per process instead of creating a new one
+    for each request to S3, and download tile data in parallel
+
 Fixes:
 
   - ``bbox_equals`` applies ``x_delta`` to both x values and ``y_delta`` to both
