@@ -171,8 +171,9 @@ class TileManager:
                 uncached_tiles.append(tile)
 
         if uncached_tiles:
-            creator = self.creator(dimensions=dimensions)
-            created_tiles = creator.create_tiles(uncached_tiles)
+            created_tiles = []
+            if not cache_only:
+                created_tiles = self.creator(dimensions=dimensions).create_tiles(uncached_tiles)
             if not created_tiles and self.rescale_tiles:
                 created_tiles = [self._scaled_tile(t, rescale_till_zoom, rescaled_tiles) for t in uncached_tiles]
 
