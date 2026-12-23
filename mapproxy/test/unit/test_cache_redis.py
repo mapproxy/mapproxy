@@ -25,7 +25,7 @@ except ImportError:
     redis = None
 
 from mapproxy.cache.redis import RedisCache
-from mapproxy.cache.tile import Tile
+from mapproxy.cache.tile import Tile, TileCollection
 from mapproxy.cache.tile_manager import TileManager
 from mapproxy.grid.tile_grid import TileGrid
 from mapproxy.image import ImageResult
@@ -100,6 +100,29 @@ class TestRedisCache(TileCacheTestBase):
         assert self.cache.load_tile(t, with_metadata=True)
         assert t.timestamp is None
         assert t.size == len(t1.image_result.as_buffer().read())
+
+    @pytest.mark.parametrize('ttl', [0, 3600])
+    def test_load_tiles_metadata_matches_load_tile(self, ttl):
+        cache = RedisCache(self.host, int(self.port), prefix='mapproxy-test', db=1, ttl=ttl)
+        coords = [(1234, 570, 9), (1235, 570, 9)]
+        for coord in coords:
+            assert cache.store_tile(self.create_tile(coord=coord))
+
+        tiles = TileCollection([coords[0], None, (1236, 570, 9), coords[1]])
+        assert cache.load_tiles(tiles, with_metadata=True) is False
+        assert tiles[2].is_missing()
+        assert tiles[2].size is None
+
+        for coord in coords:
+            single = Tile(coord)
+            assert cache.load_tile(single, with_metadata=True)
+            batch = tiles[coord]
+            assert batch.image_result.as_buffer().read() == single.image_result.as_buffer().read()
+            assert batch.size == single.size
+            if ttl:
+                assert abs(batch.timestamp - single.timestamp) <= 1
+            else:
+                assert batch.timestamp is None
 
     def test_refresh_before_without_expiry(self):
         cache = RedisCache(self.host, int(self.port), prefix='mapproxy-test', db=1, ttl=0)
@@ -202,6 +225,8 @@ class TestRedisErrorHandling:
         cache = self._cache_with_client(self._client_raising(exc()))
         assert cache.is_cached(Tile((0, 0, 1))) is False
         assert cache.load_tile(Tile((0, 0, 1))) is False
+        assert cache.load_tiles(TileCollection([(0, 0, 1), (1, 0, 1)])) is False
+        assert cache.load_tiles(TileCollection([(0, 0, 1), (1, 0, 1)]), with_metadata=True) is False
         tile = self._stored_tile()
         assert cache.store_tile(tile) is False
         # a failed store must not leave the tile marked stored, otherwise a
@@ -218,11 +243,43 @@ class TestRedisErrorHandling:
         with pytest.raises(ValueError):
             cache.load_tile(Tile((0, 0, 1)))
         with pytest.raises(ValueError):
+            cache.load_tiles(TileCollection([(0, 0, 1)]))
+        with pytest.raises(ValueError):
             cache.store_tile(self._stored_tile())
         with pytest.raises(ValueError):
             cache.remove_tile(Tile((0, 0, 1)))
         with pytest.raises(ValueError):
             cache.load_tile_metadata(Tile((0, 0, 1)))
+
+
+@pytest.mark.skipif(not redis, reason="redis package required")
+class TestRedisLoadTiles:
+    def _cache(self, found):
+        cache = RedisCache('localhost', 6379, prefix='mapproxy-test', db=1)
+        cache.r = mock.Mock()
+        cache.r.pipeline.return_value.execute.return_value = [found]
+        return cache
+
+    def test_reads_all_missing_tiles_in_one_request(self):
+        cache = self._cache([b'a', b'b'])
+        tiles = TileCollection([(0, 0, 1), None, (1, 0, 1), (0, 1, 1)])
+        loaded = ImageResult(tile_image, image_opts=ImageOptions(format='image/png'))
+        tiles[2].image_result = loaded
+
+        assert cache.load_tiles(tiles) is True
+
+        pipe = cache.r.pipeline.return_value
+        pipe.mget.assert_called_once_with(['mapproxy-test-1-0-0', 'mapproxy-test-1-0-1'])
+        pipe.execute.assert_called_once_with()
+        cache.r.get.assert_not_called()
+        assert tiles[0].image_result.as_buffer().read() == b'a'
+        assert tiles[2].image_result is loaded
+        assert tiles[3].image_result.as_buffer().read() == b'b'
+
+    def test_no_request_without_missing_tiles(self):
+        cache = self._cache([])
+        assert cache.load_tiles(TileCollection([None])) is True
+        assert cache.r.mock_calls == []
 
 
 @pytest.mark.skipif(not redis, reason="redis package required")

@@ -20,7 +20,7 @@ import time
 from io import BytesIO
 from typing import Optional, cast
 
-from mapproxy.cache.tile import Tile
+from mapproxy.cache.tile import Tile, TileCollection
 from mapproxy.image import ImageResult
 from mapproxy.cache.base import (
     TileCacheBase,
@@ -161,6 +161,42 @@ class RedisCache(TileCacheBase):
             log.error("Error during connection %s" % e)
             return False
 
+    def load_tiles(self, tiles: TileCollection, with_metadata=False, dimensions=None) -> bool:
+        missing = [tile for tile in tiles if tile.is_missing()]
+        if not missing:
+            return True
+        keys = [self._key(tile) for tile in missing]
+
+        try:
+            log.debug("get_keys, keys: %s" % keys)
+            pipe = self.r.pipeline(transaction=False)
+            pipe.mget(keys)
+            if with_metadata:
+                for key in keys:
+                    pipe.pttl(key)
+            found, *remaining = pipe.execute()
+        except redis.exceptions.TimeoutError as e:
+            log.error("REDIS:get_keys timeout error, returning false. %s" % e)
+            return False
+        except redis.exceptions.ConnectionError as e:
+            log.error("Error during connection %s" % e)
+            return False
+
+        for i, (tile, tile_data) in enumerate(zip(missing, found)):
+            if tile_data:
+                tile.image_result = ImageResult(BytesIO(tile_data))
+                if with_metadata:
+                    self._set_metadata(tile, len(tile_data), remaining[i])
+        return all(found)
+
+    def _set_metadata(self, tile: Tile, size: int, remaining_ms: int):
+        if size:
+            tile.size = size
+        # The creation time is only known from the remaining TTL; without an expiry it stays unset.
+        # Rounded so that repeated loads give the same value (and the same ETag).
+        if self.ttl and remaining_ms >= 0:
+            tile.timestamp = round(time.time() - (self.ttl - remaining_ms / 1000))
+
     def load_tile_metadata(self, tile: Tile, dimensions=None):
         if tile.timestamp:
             return
@@ -169,12 +205,7 @@ class RedisCache(TileCacheBase):
             pipe.pttl(self._key(tile))
             pipe.strlen(self._key(tile))
             remaining_ms, size = pipe.execute()
-            if size:
-                tile.size = size
-            # The creation time is only known from the remaining TTL; without an expiry it stays unset.
-            # Rounded so that repeated loads give the same value (and the same ETag).
-            if self.ttl and remaining_ms >= 0:
-                tile.timestamp = round(time.time() - (self.ttl - remaining_ms / 1000))
+            self._set_metadata(tile, size, remaining_ms)
         except (
             redis.exceptions.TimeoutError,
             redis.exceptions.ConnectionError,
