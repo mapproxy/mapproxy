@@ -115,6 +115,14 @@ class WMTSServer(Server):
         self.check_request(request, self.info_formats)
 
         tile_layer = self.layers[request.layer][request.tilematrixset]
+        tile_size = tile_layer.grid.tile_size
+        i, j = request.pos
+        width, height = tile_size
+        for param, value, limit in (('I', i, width), ('J', j, height)):
+            if not 0 <= value < limit:
+                raise RequestError(f'{param} must be between 0 and {limit - 1}',
+                                   code='PointIJOutOfRange', request=request, locator=param)
+
         if not request.format:
             request.format = tile_layer.format
 
@@ -124,7 +132,7 @@ class WMTSServer(Server):
             feature_count = request.params.get('feature_count', None)
 
         bbox = tile_layer.grid.tile_bbox(request.tile)
-        query = InfoQuery(bbox, tile_layer.grid.tile_size, tile_layer.grid.srs, request.pos,
+        query = InfoQuery(bbox, tile_size, tile_layer.grid.srs, request.pos,
                           request.infoformat, feature_count=feature_count)
         self.check_request_dimensions(tile_layer, request)
         coverage = self.authorize_tile_layer(tile_layer, request, featureinfo=True)
