@@ -151,3 +151,11 @@ class TestMBTileLevelCache(TileCacheTestBase):
         assert self.cache.is_cached(Tile((1, 0, 1)))
         assert self.cache.is_cached(Tile((0, 0, 2)))
         assert self.cache.is_cached(Tile((1, 0, 2)))
+
+    def test_load_tiles_level_zero(self):
+        self.cache.store_tile(self.create_tile((0, 0, 0)))
+        assert_files_in_dir(self.cache_dir, ['0.mbtiles'], glob='*.mbtiles')
+
+        tiles = [Tile((0, 0, 0))]
+        assert self.cache.load_tiles(tiles)
+        assert not tiles[0].is_missing()
