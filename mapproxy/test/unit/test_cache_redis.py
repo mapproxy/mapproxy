@@ -276,6 +276,22 @@ class TestRedisLoadTiles:
         assert tiles[2].image_result is loaded
         assert tiles[3].image_result.as_buffer().read() == b'b'
 
+    @pytest.mark.parametrize('exc', [
+        redis.exceptions.TimeoutError if redis else None,
+        redis.exceptions.ConnectionError if redis else None,
+        redis.exceptions.NoPermissionError if redis else None,
+    ])
+    def test_failed_request_loads_tiles_one_by_one(self, exc):
+        cache = self._cache([])
+        cache.r.pipeline.return_value.execute.side_effect = exc()
+        cache.r.get.side_effect = {'mapproxy-test-1-0-0': b'a', 'mapproxy-test-1-1-0': b'b'}.get
+        tiles = TileCollection([(0, 0, 1), None, (1, 0, 1)])
+
+        assert cache.load_tiles(tiles) is True
+
+        assert tiles[0].image_result.as_buffer().read() == b'a'
+        assert tiles[2].image_result.as_buffer().read() == b'b'
+
     def test_no_request_without_missing_tiles(self):
         cache = self._cache([])
         assert cache.load_tiles(TileCollection([None])) is True

@@ -175,12 +175,10 @@ class RedisCache(TileCacheBase):
                 for key in keys:
                     pipe.pttl(key)
             found, *remaining = pipe.execute()
-        except redis.exceptions.TimeoutError as e:
-            log.error("REDIS:get_keys timeout error, returning false. %s" % e)
-            return False
-        except redis.exceptions.ConnectionError as e:
-            log.error("Error during connection %s" % e)
-            return False
+        except redis.exceptions.RedisError as e:
+            # Without this, the tiles still exist for is_cached() and the map would be blank.
+            log.warning("REDIS:get_keys error, loading tiles one by one. %s" % e)
+            return super().load_tiles(tiles, with_metadata, dimensions=dimensions)
 
         for i, (tile, tile_data) in enumerate(zip(missing, found)):
             if tile_data:
