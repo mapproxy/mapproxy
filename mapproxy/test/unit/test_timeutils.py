@@ -29,6 +29,10 @@ class TestHTTPDate(object):
         ):
             assert parse_httpdate(date) == 1234567890
 
+    def test_parse_httpdate_before_1970(self):
+        assert parse_httpdate("Mon, 01 Jan 1900 00:00:00 GMT") == -2208988800
+        assert parse_httpdate("Wed, 31 Dec 1969 23:59:59 GMT") == -1
+
     def test_parse_invalid(self):
         for date in (None, "foobar", "4823764923", "Fri, 13 Foo 2009 23:31:30 GMT"):
             assert parse_httpdate(date) is None
