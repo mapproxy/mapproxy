@@ -76,3 +76,20 @@ class TestResponse(Mocker):
         self.replay()
         resp({"REQUEST_METHOD": "GET"}, start_response)
         assert resp.content_length == 342
+
+
+class _Req(object):
+    def __init__(self, environ):
+        self.environ = environ
+
+
+def test_conditional_response_with_date_before_1970():
+    resp = Response("tile")
+    resp.cache_headers(timestamp=1234567890)
+    resp.make_conditional(_Req({"HTTP_IF_MODIFIED_SINCE": "Mon, 01 Jan 1900 00:00:00 GMT"}))
+    assert resp.status == "200 OK"
+
+    resp = Response("tile")
+    resp.cache_headers(timestamp=1234567890)
+    resp.make_conditional(_Req({"HTTP_IF_MODIFIED_SINCE": "Fri, 13 Feb 2009 23:31:30 GMT"}))
+    assert resp.status == "304 Not Modified"

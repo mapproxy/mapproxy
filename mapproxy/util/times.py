@@ -28,8 +28,7 @@ def parse_httpdate(date):
     date = parsedate(date)
     if date is None:
         return None
-    if date[0] < 1970:
-        date = (date[0] + 2000,) + date[1:]
+    # parsedate already maps two-digit years to 19xx/20xx
     return calendar.timegm(date)
 
 
