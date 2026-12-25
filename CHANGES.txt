@@ -1,6 +1,11 @@
 Unreleased
 ~~~~~~~~~~
 
+Improvements:
+
+  - Redis cache: load all tiles of a request with one round trip to Redis
+    instead of one or more for each tile
+
 Fixes:
 
   - ``bbox_equals`` applies ``x_delta`` to both x values and ``y_delta`` to both
