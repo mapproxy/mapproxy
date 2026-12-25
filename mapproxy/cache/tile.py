@@ -48,14 +48,15 @@ class Tile:
     Internal data object for all tiles. Stores the tile-``coord`` and the tile data.
     """
 
-    def __init__(self, coord: Optional[TileCoord], result: Optional[BaseImageResult] = None, cacheable: bool = True):
+    def __init__(self, coord: Optional[TileCoord], result: Optional[BaseImageResult] = None,
+                 cacheable: Union['CacheInfo', bool] = True):
         self.coord = coord
         self.image_result = result
         self.location = None
         self.stored = False
-        self._cacheable = cacheable
         self.size: Optional[int] = None
         self.timestamp: Optional[float] = None
+        self.cacheable = cacheable
 
     @property
     def cacheable(self) -> 'CacheInfo':

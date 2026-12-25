@@ -31,7 +31,7 @@ import pytest
 from mapproxy.cache.base import TileLocker
 from mapproxy.cache.file import FileCache
 from mapproxy.cache.path import dimensions_part
-from mapproxy.cache.tile import Tile
+from mapproxy.cache.tile import CacheInfo, Tile
 from mapproxy.cache.tile_manager import TileManager
 from mapproxy.client.http import HTTPClient
 from mapproxy.client.wms import WMSClient
@@ -657,6 +657,28 @@ class TestTileManagerBulkMetaTiles(object):
         assert len(tiles) == 2*2*2
         assert mock_file_cache.stored_tiles, {(0, 0, 2), (1, 0, 2), (0, 1, 2), (1, 1, 2), (2, 0, 2), (3, 0, 2),
                                               (2, 1, 2), (3, 1, 2)}
+
+
+class CacheInfoMockSource(MockSource):
+    def get_map(self, query):
+        self.requested.append((query.bbox, query.size, query.srs))
+        return ImageResult(self._image(query.size), cacheable=CacheInfo(cacheable=True, timestamp=1, size=2))
+
+
+class TestTileManagerBulkMetaTilesCacheInfoSource(object):
+    @pytest.fixture
+    def tile_mgr(self, mock_file_cache, tile_locker):
+        source = CacheInfoMockSource()
+        source.supports_meta_tiles = False
+        grid = TileGrid(SRS(4326), bbox=[-180, -90, 180, 90], origin='ul')
+        return TileManager(grid, mock_file_cache, [source], 'png',
+                           meta_size=[2, 2], meta_buffer=0,
+                           locker=tile_locker, bulk_meta_tiles=True)
+
+    def test_bulk_get_source_with_cache_info(self, tile_mgr, mock_file_cache):
+        tiles = tile_mgr.creator().create_tiles([Tile((0, 0, 2))])
+        assert len(tiles) == 2*2
+        assert mock_file_cache.stored_tiles == {(0, 0, 2), (1, 0, 2), (0, 1, 2), (1, 1, 2)}
 
 
 class TestTileManagerBulkMetaTilesConcurrent(TestTileManagerBulkMetaTiles):
