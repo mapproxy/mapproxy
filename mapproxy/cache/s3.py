@@ -89,7 +89,10 @@ class S3Cache(TileCacheBase):
             if e.response['Error']['Code'] == '404':
                 raise S3ConnectionError('No such bucket: %s' % bucket_name)
             elif e.response['Error']['Code'] == '403':
-                raise S3ConnectionError('Access denied. Check your credentials')
+                # head_bucket requires s3:ListBucket, but reading and writing tiles does not
+                self.bucket = None
+                log.warning('S3: no access to bucket %s. Check your credentials, or ignore this if '
+                            's3:ListBucket is not granted on purpose' % bucket_name)
             else:
                 raise reraise_exception(
                     S3ConnectionError('Unknown error: %s' % e),
@@ -179,7 +182,8 @@ class S3Cache(TileCacheBase):
                     r = self.conn().head_object(Bucket=self.bucket_name, Key=key)
                     self._set_metadata(r, tile)
                 except botocore.exceptions.ClientError as e:
-                    if e.response['Error']['Code'] in ('404', 'NoSuchKey'):
+                    # S3 returns 403 for missing objects if s3:ListBucket is not granted
+                    if e.response['Error']['Code'] in ('403', '404', 'NoSuchKey'):
                         return False
                     raise
 
@@ -218,7 +222,8 @@ class S3Cache(TileCacheBase):
             except botocore.exceptions.ClientError as e:
                 # moto get_object can return Error wrapped in Errors...
                 error = e.response.get('Errors', e.response)['Error']
-                if error['Code'] in ('404', 'NoSuchKey'):
+                # S3 returns AccessDenied for missing objects if s3:ListBucket is not granted
+                if error['Code'] in ('404', 'NoSuchKey', 'AccessDenied'):
                     return False
                 raise
 

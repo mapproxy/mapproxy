@@ -451,6 +451,8 @@ Requirements
 
 You will need the Python `boto3 <https://pypi.org/project/boto3>`_ package. You can install it in the usual way, for example with ``pip install boto3``.
 
+The AWS user or role needs ``s3:GetObject`` and ``s3:PutObject`` permissions for the objects in the bucket, and ``s3:DeleteObject`` to remove tiles. ``s3:ListBucket`` is optional. Without it, MapProxy logs a warning on startup because it can't check that the bucket exists, and S3 reports missing tiles as *access denied*. MapProxy treats these tiles as not cached.
+
 Configuration
 -------------
 
