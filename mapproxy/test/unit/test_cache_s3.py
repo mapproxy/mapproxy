@@ -24,6 +24,7 @@ from mapproxy.srs import SRS
 
 try:
     import boto3
+    from botocore.exceptions import ClientError
     from moto import mock_aws
 except ImportError:
     boto3 = None
@@ -95,6 +96,38 @@ class TestS3Cache(TileCacheTestBase):
 
         # raises, if key is missing
         boto3.client("s3").head_object(Bucket=self.bucket_name, Key=key)
+
+    def _cache_with_failing_client(self, operation, code):
+        # client that fails like S3 does, e.g. for a missing s3:ListBucket permission
+        client = mock.Mock()
+        getattr(client, operation).side_effect = ClientError(
+            {'Error': {'Code': code, 'Message': code}}, operation)
+        with mock.patch.object(S3Cache, 'conn', return_value=client):
+            cache = S3Cache('mapproxy', file_ext='png', bucket_name=self.bucket_name, _concurrent_writer=1)
+        cache.conn = lambda: client
+        return cache
+
+    def test_init_without_list_bucket_permission(self, caplog):
+        cache = self._cache_with_failing_client('head_bucket', '403')
+        assert cache.bucket_name == self.bucket_name
+        assert 's3:ListBucket' in caplog.text
+
+    def test_init_missing_bucket(self):
+        with pytest.raises(S3ConnectionError, match='No such bucket'):
+            self._cache_with_failing_client('head_bucket', '404')
+
+    def test_missing_tile_without_list_bucket_permission(self):
+        # S3 reports missing objects as 403 if s3:ListBucket is not granted
+        cache = self._cache_with_failing_client('head_object', '403')
+        assert cache.is_cached(Tile((0, 0, 1))) is False
+
+        cache = self._cache_with_failing_client('get_object', 'AccessDenied')
+        assert cache.load_tile(Tile((0, 0, 1))) is False
+
+    def test_load_tile_wrong_credentials(self):
+        cache = self._cache_with_failing_client('get_object', 'InvalidAccessKeyId')
+        with pytest.raises(ClientError):
+            cache.load_tile(Tile((0, 0, 1)))
 
     def test_get_bucket_url_self_hosted(self):
         tile = self.create_tile((0, 0, 1))
