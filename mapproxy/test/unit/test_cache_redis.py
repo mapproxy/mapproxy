@@ -75,6 +75,22 @@ class TestRedisCache(TileCacheTestBase):
         t2 = Tile(t1.coord)
         assert not cache.is_cached(t2)
 
+    def test_negative_ttl_does_not_cache(self):
+        cache = RedisCache(self.host, int(self.port), prefix='mapproxy-test', db=1, ttl=-1)
+        t1 = self.create_tile(coord=(5382, 2235, 9))
+        assert cache.store_tile(t1)
+        deadline = time.time() + 5
+        while cache.is_cached(Tile(t1.coord)) and time.time() < deadline:
+            time.sleep(0.01)
+        assert not cache.is_cached(Tile(t1.coord))
+
+    def test_tile_is_never_stored_without_expiry(self):
+        cache = RedisCache(self.host, int(self.port), prefix='mapproxy-test', db=1, ttl=3600)
+        t1 = self.create_tile(coord=(5382, 2236, 9))
+        with mock.patch.object(cache.r, 'pexpire', side_effect=redis.exceptions.TimeoutError()):
+            assert cache.store_tile(t1)
+        assert 3590 * 1000 < cache.r.pttl(cache._key(t1)) <= 3600 * 1000
+
     def test_load_tile_with_metadata(self):
         cache = RedisCache(self.host, int(self.port), prefix='mapproxy-test', db=1, ttl=3600)
         t1 = self.create_tile(coord=(1234, 567, 9))
