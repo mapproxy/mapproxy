@@ -69,7 +69,12 @@ class SeedingConfiguration(object):
     def __init__(self, seed_conf, mapproxy_conf):
         self.conf = seed_conf
         self.mapproxy_conf = mapproxy_conf
-        self.grids = bidict((name, grid_conf.tile_grid()) for name, grid_conf in self.mapproxy_conf.grids.items())
+        # A base grid can omit the bbox supplied by its derived grids.
+        # Only instantiate grids referenced by caches.
+        grid_confs = {}
+        for cache in self.mapproxy_conf.caches.values():
+            grid_confs.update(cache.grid_confs())
+        self.grids = bidict((name, grid_conf.tile_grid()) for name, grid_conf in grid_confs.items())
 
     @memoize
     def coverage(self, name):
