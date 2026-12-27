@@ -13,6 +13,8 @@ Fixes:
     covers one more row/column. Existing caches stay valid.
   - A layer or source with only ``min_scale`` or only ``max_scale`` no longer
     fails with a TypeError. The missing value means unlimited, as documented.
+  - Redis cache: store a tile and its expiry in one command. This saves a round
+    trip per stored tile, and a tile can no longer be left without an expiry.
 
 
 8.1.1 2026-11-20

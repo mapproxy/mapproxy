@@ -122,10 +122,9 @@ class RedisCache(TileCacheBase):
         try:
             log.debug("store_key, key: %s" % key)
             # TODO: according to documentation set returns an Awaitable
-            r = cast(bool, self.r.set(key, data))
-            if self.ttl:
-                # use ms expire times for unit-tests
-                self.r.pexpire(key, int(self.ttl * 1000))
+            # ms expire times for unit-tests; Redis rejects values below 1
+            px = max(1, int(self.ttl * 1000)) if self.ttl else None
+            r = cast(bool, self.r.set(key, data, px=px))
         except redis.exceptions.TimeoutError as e:
             log.error("REDIS:store_key timeout error, returning false. %s" % e)
             # tile_buffer() set tile.stored=True; undo it so a fallback cache
