@@ -6,7 +6,7 @@ from mapproxy.grid import (NoTiles, GridError, _create_tile_list, default_bboxs,
 from mapproxy.grid.resolutions import (aligned_resolutions, resolutions,
                                        pyramid_res_level, get_resolution,
                                        res_to_ogc_scale)
-from mapproxy.srs import get_epsg_num, SRS, ogc_crs_url_to_auth_code, _SRS
+from mapproxy.srs import WEBMERCATOR_EPSG, get_epsg_num, SRS, ogc_crs_url_to_auth_code, _SRS
 from mapproxy.util.bbox import bbox_equals, bbox_intersects, merge_bbox, BBOX
 from mapproxy.util.immutable_dict_list import ImmutableDictList
 
@@ -619,11 +619,11 @@ class RegisteredTileMatrixSet(NamedTuple):
 # https://github.com/opengeospatial/2D-Tile-Matrix-Set/tree/master/registry/json
 REGISTERED_TILE_MATRIX_SETS = (
     RegisteredTileMatrixSet(
-        "WebMercatorQuad", ("EPSG:3857", "EPSG:900913"),
+        "WebMercatorQuad", tuple(sorted(WEBMERCATOR_EPSG)),
         "http://www.opengis.net/def/wkss/OGC/1.0/GoogleMapsCompatible",
         (-20037508.3427892, 20037508.3427892), 156543.033928041, (1, 1), 25),
     RegisteredTileMatrixSet(
-        "WorldCRS84Quad", ("EPSG:4326", "CRS:84"),
+        "WorldCRS84Quad", ("EPSG:4326", "CRS:84", "OGC:CRS84"),
         "http://www.opengis.net/def/wkss/OGC/1.0/GoogleCRS84Quad",
         (-180, 90), 0.703125, (2, 1), 24),
     RegisteredTileMatrixSet(
@@ -634,13 +634,15 @@ REGISTERED_TILE_MATRIX_SETS = (
 
 
 def registered_ogc_tile_matrix_set(tile_grid: TileGrid) -> Optional[RegisteredTileMatrixSet]:
-    if tile_grid.origin != "ul" or tuple(tile_grid.tile_size) != (256, 256):
+    if tile_grid.origin != "ul" or tuple(tile_grid.tile_size) != (256, 256) or not tile_grid.levels:
         return None
     close = math.isclose
+    # half a pixel at the finest level, so hand-rounded bboxes like ±20037508.34 still match
+    origin_tol = 0.5 * tile_grid.resolutions[tile_grid.levels - 1]
     for reg in REGISTERED_TILE_MATRIX_SETS:
         if (tile_grid.srs.srs_code not in reg.srs_codes
-                or not 0 < tile_grid.levels <= reg.max_levels
-                or not all(close(a, b, rel_tol=1e-9, abs_tol=1e-6)
+                or tile_grid.levels > reg.max_levels
+                or not all(close(a, b, rel_tol=0, abs_tol=origin_tol)
                            for a, b in zip((tile_grid.bbox[0], tile_grid.bbox[3]), reg.top_left))):
             continue
         if all(
