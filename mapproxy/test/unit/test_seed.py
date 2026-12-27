@@ -29,6 +29,7 @@ import pytest
 from mapproxy.seed.seeder import TileWalker, SeedTask, SeedProgress
 from mapproxy.cache.dummy import DummyLocker
 from mapproxy.cache.tile_manager import TileManager
+from mapproxy.config.configuration.proxy import ProxyConfiguration
 from mapproxy.source.tile import TiledSource
 from mapproxy.grid.tile_grid import tile_grid_for_epsg, TileGrid
 from mapproxy.srs import SRS
@@ -39,6 +40,7 @@ from mapproxy.seed.config import (
     LevelsRange,
     LevelsResolutionList,
     LevelsResolutionRange,
+    SeedingConfiguration,
 )
 from mapproxy.seed.util import ProgressStore
 from mapproxy.test.helper import TempFile
@@ -66,6 +68,27 @@ class MockCache(object):
 
     def is_cached(self, tile, dimensions=None):
         return False
+
+
+def test_seed_with_base_grid_without_bbox(tmp_path):
+    conf = {
+        "grids": {
+            "base": {"srs": "EPSG:25832", "origin": "sw"},
+            "local": {"base": "base", "name": "local_grid", "bbox": [500000, 5900000, 550000, 6000000]},
+        },
+        "caches": {"tiles": {"sources": [], "grids": ["local"]}},
+    }
+    proxy = ProxyConfiguration(conf, conf_base_dir=str(tmp_path), seed=True)
+    task = {"caches": ["tiles"], "grids": ["local"], "levels": [0]}
+    with proxy:
+        seed_conf = SeedingConfiguration({"seeds": {"seed": task}, "cleanups": {"cleanup": task}}, proxy)
+        (seed,) = seed_conf.seeds()
+        (cleanup,) = seed_conf.cleanups()
+
+        for result in (seed, cleanup):
+            assert result.md["grid_name"] == "local"
+            assert result.grid.srs == SRS(25832)
+            assert result.grid.bbox == (500000, 5900000, 550000, 6000000)
 
 
 class TestSeeder(object):
