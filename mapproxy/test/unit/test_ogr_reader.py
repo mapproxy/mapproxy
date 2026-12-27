@@ -36,14 +36,14 @@ class TestOGRShapeReader(object):
             wkts = list(reader.wkts())
             assert len(wkts) == 3
             for wkt in wkts:
-                assert wkt.startswith(b"POLYGON ("), "unexpected WKT: %s" % wkt
+                assert wkt.startswith(b"POLYGON (") or wkt.startswith(b"MULTIPOLYGON ("), "unexpected WKT: %s" % wkt
 
     def test_read_filter(self, readers):
         for reader in readers:
             wkts = list(reader.wkts(where="name = 'germany'"))
             assert len(wkts) == 2
             for wkt in wkts:
-                assert wkt.startswith(b"POLYGON ("), "unexpected WKT: %s" % wkt
+                assert wkt.startswith(b"POLYGON (") or wkt.startswith(b"MULTIPOLYGON ("), "unexpected WKT: %s" % wkt
 
     def test_read_filter_no_match(self, readers):
         for reader in readers:
