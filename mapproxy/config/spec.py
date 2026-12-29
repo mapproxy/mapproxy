@@ -429,7 +429,10 @@ mapproxy_yaml_spec = {
         'mapserver': mapserver_opts,
         'renderd': {
             'address': str(),
-        }
+        },
+        'background': {
+            'url': str(),
+        },
     },
     'grids': {
         anything(): grid_opts,

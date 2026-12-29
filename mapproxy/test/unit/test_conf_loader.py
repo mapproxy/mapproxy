@@ -581,6 +581,49 @@ class TestBandMergeConfig(object):
         assert "missing 'band', not in caches" in errors[0], errors
 
 
+class TestBackgroundConfig(object):
+
+    def test_valid_background_url(self, caplog):
+        yaml_string = b"""
+services:
+  wms:
+layers:
+  - name: osm
+    title: OSM
+    sources: [osm]
+sources:
+  osm:
+    type: wms
+    req:
+      url: http://localhost/service?
+      layers: osm
+globals:
+  background:
+    url: "https://map.example.org/{z}/{x}/{y}.png"
+"""
+        with TempFile() as tf:
+            with open(tf, 'wb') as f:
+                f.write(yaml_string)
+            with caplog.at_level('WARNING', logger='mapproxy.config'):
+                conf = load_configuration(tf, seed=True)
+        assert caplog.messages == []
+        assert conf.globals.get_value('background') == {
+            'url': 'https://map.example.org/{z}/{x}/{y}.png',
+        }
+
+    def test_invalid_background_url_type(self):
+        conf_dict = {'globals': {'background': {'url': 123}}}
+        errors, informal_only = validate_options(conf_dict)
+        assert informal_only is False
+        assert errors == ['123 in globals.background.url not of type str']
+
+    def test_unknown_background_option(self):
+        conf_dict = {'globals': {'background': {'foo': 'bar'}}}
+        errors, informal_only = validate_options(conf_dict)
+        assert informal_only is True
+        assert errors == ["unknown 'foo' in globals.background"]
+
+
 def load_services(conf_file):
     conf = load_configuration(conf_file)
     return conf.configured_services()
