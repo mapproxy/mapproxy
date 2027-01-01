@@ -3,7 +3,7 @@ from typing import Optional, Any, TypeGuard, Union
 
 from mapproxy.grid import (NoTiles, GridError, _create_tile_list, default_bboxs,
                            grid_bbox, origin_from_string, TileCoord)
-from mapproxy.grid.resolutions import (aligned_resolutions, resolutions,
+from mapproxy.grid.resolutions import (aligned_resolutions, deg_to_m, resolutions,
                                        pyramid_res_level, get_resolution,
                                        res_to_ogc_scale)
 from mapproxy.srs import get_epsg_num, SRS, ogc_crs_url_to_auth_code, _SRS
@@ -625,6 +625,9 @@ def tile_grid_to_ogc_tile_matrix_set(tile_grid: TileGrid,
     if well_known_scale_set:
         tms["wellKnownScaleSet"] = well_known_scale_set
 
+    # the resolutions of geographic grids are in degrees, scale denominators are based on meters
+    meters_per_unit = deg_to_m(1, tile_grid.srs.semi_major_meters()) if tile_grid.srs.is_latlong else 1
+
     tile_matrices = []
     for level in range(tile_grid.levels):
         cell_size = tile_grid.resolutions[level]
@@ -642,7 +645,7 @@ def tile_grid_to_ogc_tile_matrix_set(tile_grid: TileGrid,
         tm = {
             "id": str(level),
             "cellSize": cell_size,
-            "scaleDenominator": res_to_ogc_scale(cell_size),
+            "scaleDenominator": res_to_ogc_scale(cell_size * meters_per_unit),
             "cornerOfOrigin": corner_of_origin,
             "pointOfOrigin": point_of_origin,
             "matrixWidth": matrix_width,

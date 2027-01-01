@@ -58,7 +58,7 @@ def get_collection(server: OGCAPIServer, req: Request, layer: WMSLayerBase):
             if attribution_url:
                 attribution_logo_url = _get(attribution, "logo", "url")
                 if attribution_logo_url:
-                    col["attribution"] = f"[![{attribution_title}]({attribution_logo_url}]({attribution_url})"
+                    col["attribution"] = f"[![{attribution_title}]({attribution_logo_url})]({attribution_url})"
                 else:
                     col["attribution"] = f"[{attribution_title}]({attribution_url})"
                 col["attributionMediaType"] = "text/markdown"
