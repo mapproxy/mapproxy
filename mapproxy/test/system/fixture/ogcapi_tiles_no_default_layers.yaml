@@ -1,0 +1,31 @@
+globals:
+  image:
+    paletted: False
+
+services:
+  ogcapi:
+
+layers:
+  - name: red
+    title: Red
+    sources: [red]
+  - name: blue
+    title: Blue
+    sources: [blue]
+
+grids:
+  wide_tiles:
+    base: GLOBAL_WEBMERCATOR
+    tile_size: [256, 128]
+
+sources:
+  red:
+    type: wms
+    req:
+      url: http://localhost:42423/service
+      layers: red
+  blue:
+    type: wms
+    req:
+      url: http://localhost:42423/service
+      layers: blue

@@ -130,6 +130,45 @@ class TestOGCAPITransparentSource(SysTest):
             assert img.mode == "RGB"
 
 
+# Tests for dataset tiles of selected collections and for tiles that are not square
+class TestOGCAPITilesCollections(SysTest):
+    @pytest.fixture(scope="class")
+    def config_file(self):
+        return "ogcapi_tiles_collections.yaml"
+
+    def _get_tile(self, app, path, query_params, layer, size, bbox):
+        with tmp_image(size, format="png") as img:
+            img_bytes = img.read()
+        expected_req = (
+            {"path": f"/service?layers={layer}&bbox={bbox}&width={size[0]}&height={size[1]}&srs=EPSG%3A3857"
+                     "&format=image%2Fpng&request=GetMap&version=1.1.1&service=WMS&styles="},
+            {"body": img_bytes, "headers": {"content-type": "image/png"}},
+        )
+        with mock_httpd(("localhost", 42423), [expected_req], bbox_aware_query_comparator=True):
+            resp = app.get(path, query_params)
+        assert resp.content_type == "image/png"
+        assert Image.open(BytesIO(resp.body)).size == size
+
+    def test_dataset_tile_collections(self, app):
+        self._get_tile(
+            app, "/ogcapi/map/tiles/WebMercatorQuad/1/0/0.png", {"collections": "blue"},
+            "blue", (256, 256), "-20037508.342789244,0,0,20037508.342789244",
+        )
+
+    @pytest.mark.parametrize("query_params", [{"width": 512}, {"height": 256}])
+    def test_tile_keeps_aspect_ratio(self, app, query_params):
+        self._get_tile(
+            app, "/ogcapi/collections/red/map/tiles/wide_tiles/1/0/0.png", query_params,
+            "red", (512, 256), "-20037508.342789244,0,20037508.342789244,20037508.342789244",
+        )
+
+
+class TestOGCAPITilesCollectionsWithoutDefaultLayers(TestOGCAPITilesCollections):
+    @pytest.fixture(scope="class")
+    def config_file(self):
+        return "ogcapi_tiles_no_default_layers.yaml"
+
+
 # Tests where only OGC API Maps is enabled
 class TestOGCAPIMapsService(TestOGCAPIService):
     @pytest.fixture(scope="class")

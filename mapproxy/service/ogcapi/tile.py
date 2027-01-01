@@ -139,10 +139,10 @@ def tile(
         renderHeight = int(round(tileHeight * zoom_factor))
     elif width:
         renderWidth = width
-        renderHeight = int(round(renderWidth * tileWidth / tileHeight))
+        renderHeight = max(1, int(round(renderWidth * tileHeight / tileWidth)))
     elif height:
         renderHeight = height
-        renderWidth = int(round(renderHeight * tileHeight / tileWidth))
+        renderWidth = max(1, int(round(renderHeight * tileWidth / tileHeight)))
 
     check_width_height(server, req, renderWidth, renderHeight)
 
@@ -206,8 +206,6 @@ def tile(
                 layers.append(server.layers[col])
         else:
             layers = server.default_dataset_layers
-        layer = WMSGroupLayer(
-            "group_layer", "group_layer", None, server.default_dataset_layers
-        )
+        layer = WMSGroupLayer("group_layer", "group_layer", None, layers)
 
     return render_map(server, req, query, image_opts, layer)
