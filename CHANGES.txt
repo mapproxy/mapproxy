@@ -13,6 +13,10 @@ Fixes:
     covers one more row/column. Existing caches stay valid.
   - A layer or source with only ``min_scale`` or only ``max_scale`` no longer
     fails with a TypeError. The missing value means unlimited, as documented.
+  - OGC API Tiles: correct ``scaleDenominator`` for grids in degrees
+  - OGC API Tiles: the ``Link-Template`` header contains the full URL, so it is
+    also correct if MapProxy does not run at the root of the server
+  - OGC API: valid Markdown for the ``attribution`` of a collection with a logo
 
 
 8.1.1 2026-11-20

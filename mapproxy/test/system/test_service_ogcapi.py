@@ -785,7 +785,7 @@ class TestOGCAPIMapsService(TestOGCAPIService):
             "collections": [
                 {
                     "attribution": "[![Copyright 2025 "
-                    "TyCoon](http://example.com/logo.png](http://example.com)",
+                    "TyCoon](http://example.com/logo.png)](http://example.com)",
                     "attributionMediaType": "text/markdown",
                     "crs": [
                         "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
@@ -893,7 +893,7 @@ class TestOGCAPIMapsService(TestOGCAPIService):
         assert resp.content_type == "application/json"
         expected_json = {
             "attribution": "[![Copyright 2025 "
-            "TyCoon](http://example.com/logo.png](http://example.com)",
+            "TyCoon](http://example.com/logo.png)](http://example.com)",
             "attributionMediaType": "text/markdown",
             "crs": [
                 "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
@@ -2225,6 +2225,21 @@ class TestOGCAPITilesService(TestOGCAPIService):
         assert resp.content_type == "application/json"
 
         self._validate_response_against_schema(resp.json, response_name="TileMatrixSet")
+
+        # cell size in degrees, scale based on meters: level 1 is level 0 of WorldCRS84Quad
+        level = resp.json["tileMatrices"][1]
+        assert level["cellSize"] == 0.703125
+        assert level["scaleDenominator"] == pytest.approx(279541132.0143589)
+
+    @pytest.mark.parametrize("script_name", ["", "/mapproxy"])
+    @pytest.mark.parametrize("path", ["/map/tiles", "/collections/test/map/tiles"])
+    def test_tileset_link_template(self, app, path, script_name):
+        resp = app.get(
+            f"/ogcapi{path}/WebMercatorQuad", extra_environ={"SCRIPT_NAME": script_name}
+        )
+        url = f"http://localhost{script_name}/ogcapi{path}/WebMercatorQuad/{{tileMatrix}}/{{tileRow}}/{{tileCol}}.png"
+        assert resp.headers["Link-Template"] == f'<{url}>; rel="item"; type="image/png"'
+        assert url in [link["href"] for link in resp.json["links"]]
 
     def test_tilesets(self, app):
         resp = app.get("/ogcapi/collections/test/map/tiles")

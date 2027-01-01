@@ -318,9 +318,11 @@ def tileset(server: OGCAPIServer, req: Request, coll_id: Optional[str], tms_name
             )
 
     # Recommendation 5.A
-    headers = {
-        "Link-Template": f'<{base_url}/map/tiles/{tms_name}/{{tileMatrix}}/{{tileRow}}/{{tileCol}}.png>; rel="item"; type="image/png"'  # noqa
-    }
+    tile_url = server.create_href(
+        req,
+        f"{base_url}/map/tiles/{tms_name}/{{tileMatrix}}/{{tileRow}}/{{tileCol}}.png",
+    )
+    headers = {"Link-Template": f'<{tile_url}>; rel="item"; type="image/png"'}
 
     return server.create_json_or_html_response(
         req, json_resp, "tilesets/tileset.html", headers=headers
